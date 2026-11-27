@@ -1,5 +1,11 @@
 {
     "global": {
+        // Only frontmost_application is used (frontmost_application_if rules);
+        // the window/UI-element readers stay off so no titles are collected.
+        "accessibility_monitoring": {
+            "focused_ui_element": false,
+            "focused_window": false
+        },
         "ask_for_confirmation_before_quitting": true,
         "check_for_updates_on_startup": true,
         "show_in_menu_bar": true,
