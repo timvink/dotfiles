@@ -17,7 +17,7 @@
 
 import AppKit
 
-let karabinerCLI = "/Library/Application Support/org.pqrs/Karabiner-Elements/bin/karabiner_cli"
+let karabinerCLI = "/Applications/Karabiner-Elements.app/Contents/Helpers/karabiner_cli"
 let spotifyBundleID = "com.spotify.client"
 
 func setPlaying(_ playing: Bool) {
