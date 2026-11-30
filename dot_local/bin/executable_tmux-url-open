@@ -15,8 +15,9 @@
 #     link that shows only its label.
 #
 # Keys, all shown in the picker's header: enter opens the highlighted row, `y`
-# copies it (system clipboard AND the tmux paste buffer, so it also works on a
-# remote VM with no pbcopy/xclip), `q` drops into "kill mode" — the same list,
+# copies it (terminal clipboard via OSC 52, system clipboard and the tmux paste
+# buffer, so it also works over SSH on a box with no pbcopy/xclip), `q` drops
+# into "kill mode" — the same list,
 # servers only, where choosing one sends C-c to its pane (a graceful stop; the
 # make wrapper's INT trap shuts the server down and clears the tab's port chip).
 # The a-z / 1-9 shortcuts still jump straight to a row and open it, so the common
@@ -148,9 +149,11 @@ if [ "$mode" = pick ]; then
 
     case "$key" in
         y)
-            # Both sinks: the system clipboard for other apps, and tmux's paste
-            # buffer so prefix-] works even where no clipboard tool exists.
-            tmux set-buffer -- "$payload"
+            # tmux's paste buffer for prefix-], and -w also sends it to the
+            # attached terminal's clipboard over OSC 52 — the only route to the
+            # Mac when attached over SSH (no display, so no wl-copy). The local
+            # clipboard tool covers a terminal that ignores OSC 52.
+            tmux set-buffer -w -- "$payload"
             if [ -n "$clip" ]; then printf '%s' "$payload" | sh -c "$clip"; fi
             tmux display-message "copied: $(tmuxfmt "$payload")"
             ;;
