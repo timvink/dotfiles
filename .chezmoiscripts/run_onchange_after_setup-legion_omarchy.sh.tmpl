@@ -255,6 +255,9 @@ services:
       - nvidia.com/gpu=all
     environment:
       MACHINE_LEARNING_MODEL_REVISION: v2
+      # Unload models after 30 min idle (default 5): matches legion-autosuspend,
+      # so searches within half an hour skip the ~4 s reload. ~2 GB of VRAM.
+      MACHINE_LEARNING_MODEL_TTL: "1800"
       # Logs each request; legion-autosuspend reads it as activity.
       GUNICORN_CMD_ARGS: --access-logfile -
     volumes:
