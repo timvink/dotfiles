@@ -114,6 +114,14 @@ Ported:
   homelab wakes it: `ssh homelab wake-legion`; the Mac's `legion` command
   does that when needed. Suspend, not shutdown: a laptop can't be powered on
   remotely, and the JetKVM runs off its USB, so it's dark while it sleeps.
+- Immich ML for the homelab (this laptop only): the homelab's Immich sends
+  face detection, smart search and OCR to an immich-machine-learning CUDA
+  container here (RTX 3070) and falls back to its own CPU container while the
+  laptop sleeps. Host networking so ufw applies (published Docker ports bypass
+  it); ufw admits port 3003 on wt0 from the homelab only, since the endpoint
+  has no authentication. GPU via CDI rather than the nvidia runtime, which
+  would rewrite daemon.json. Its requests count as activity for
+  legion-autosuspend. The image tag must match the homelab's Immich version.
 - Omarchy: ~/.config/scw/config.yaml carries only scw's defaults (the gethumandesign
   organization, project and region), so the repo's deploy and log scripts run here; the
   keys stay in that repo's .env. The Mac keeps its own `scw init` file.

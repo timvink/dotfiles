@@ -124,6 +124,7 @@ install_if_changed 755 /usr/local/libexec/legion-autosuspend <<'EOF' || true
 #   - keyboard/mouse input in the last 5 min (hypridle flag absent)
 #   - an ssh session started (~/.ssh/rc stamp) or typed in (pty atime)
 #   - output in any tmux window, or an agent in the `running` state
+#   - a homelab Immich ML request (the immich-ml container's access log)
 #   - 5-minute load average above 1 (builds, containers)
 # The clock restarts after a resume or boot, so a freshly woken laptop isn't
 # suspended again before whoever woke it has connected.
@@ -173,6 +174,9 @@ if [ -z "$reason" ]; then
         [ "${activity:-0}" -ge "$recent" ] && { reason="tmux output"; break; }
     done <<< "$tmux_info"
 fi
+if [ -z "$reason" ] && docker logs --since 6m immich-ml 2>&1 | grep -q 'POST /predict'; then
+    reason="immich-ml request"
+fi
 if [ -z "$reason" ]; then
     load=$(cut -d' ' -f2 /proc/loadavg)
     awk -v l="$load" 'BEGIN { exit !(l > 1) }' && reason="load $load"
@@ -220,6 +224,51 @@ WantedBy=timers.target
 EOF
 sudo systemctl daemon-reload
 sudo systemctl enable --now legion-autosuspend.timer
+
+# --- Immich machine learning on the GPU, for the homelab -------------------
+# The homelab's Immich sends face detection, smart search and OCR here first
+# and falls back to its own CPU container while this laptop sleeps. The tag
+# must match the homelab's Immich version (timvink-homelab immich/).
+# GPU access via CDI, so Docker's daemon.json stays as it is; the toolkit's
+# nvidia-cdi-refresh units regenerate the device spec after driver updates.
+omarchy pkg add nvidia-container-toolkit
+if systemctl list-unit-files nvidia-cdi-refresh.path >/dev/null 2>&1; then
+    sudo systemctl enable --now nvidia-cdi-refresh.path
+    sudo systemctl start nvidia-cdi-refresh.service
+else
+    sudo nvidia-ctk cdi generate --output=/etc/cdi/nvidia.yaml
+fi
+# Host networking, not a published port: Docker's port publishing bypasses
+# ufw, while a host-network service sits behind it. The endpoint has no
+# authentication and receives photos, so ufw admits only the homelab, on the
+# NetBird interface; the LAN and other peers can't reach it.
+install_if_changed 644 /etc/legion-immich-ml/compose.yaml <<'EOF' || true
+# Managed by chezmoi (.chezmoiscripts/run_onchange_after_setup-legion_omarchy.sh.tmpl).
+name: immich-ml
+services:
+  immich-ml:
+    container_name: immich-ml
+    image: ghcr.io/immich-app/immich-machine-learning:v3.4.2-cuda
+    restart: unless-stopped
+    network_mode: host
+    devices:
+      - nvidia.com/gpu=all
+    environment:
+      MACHINE_LEARNING_MODEL_REVISION: v2
+      # Logs each request; legion-autosuspend reads it as activity.
+      GUNICORN_CMD_ARGS: --access-logfile -
+    volumes:
+      - model-cache:/cache
+volumes:
+  model-cache:
+EOF
+docker compose -f /etc/legion-immich-ml/compose.yaml up -d
+homelab_ip=$(getent hosts homelab.netbird.cloud | awk '{print $1; exit}')
+if [ -n "$homelab_ip" ]; then
+    sudo ufw allow in on wt0 from "$homelab_ip" to any port 3003 proto tcp comment 'immich-ml from homelab'
+else
+    echo "homelab.netbird.cloud doesn't resolve (NetBird down?); rerun for the immich-ml ufw rule" >&2
+fi
 
 # sshfs for the `legion` session's reverse ~/Downloads mount (remote-session.sh).
 omarchy pkg add sshfs
