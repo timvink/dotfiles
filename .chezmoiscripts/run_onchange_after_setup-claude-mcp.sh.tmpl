@@ -126,6 +126,15 @@ add_stdio browser-history docker exec -i browser-history-mcp browser-history-mcp
 {{-   else }}
 add_stdio browser-history $HOMELAB_SSH docker exec -i browser-history-mcp browser-history-mcp
 {{-   end }}
+# Office bookings (bookings.oohm.nl: parking spots, coach lunches), served by
+# the oohm-mcp container on the homelab, which holds the site login
+# (timvink-homelab repo, oohm-mcp/). Same stdio-over-docker-exec pattern as
+# the vault, for the same reasons.
+{{-   if eq .chezmoi.hostname "homelab" }}
+add_stdio oohm docker exec -i oohm-mcp oohm-mcp
+{{-   else }}
+add_stdio oohm $HOMELAB_SSH docker exec -i oohm-mcp oohm-mcp
+{{-   end }}
 # Proton Mail (read, search, draft, send, attachments, triage), served by the
 # proton-mail-mcp container on the homelab talking to proton-bridge over an
 # isolated internal Docker network (timvink-homelab repo, proton-bridge/README.md).
