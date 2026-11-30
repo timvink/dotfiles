@@ -281,10 +281,14 @@ if ! cmp -s "$sshd_conf" /etc/ssh/sshd_config.d/10-keys-only.conf; then
 fi
 rm -f "$sshd_conf"
 sudo systemctl enable --now sshd
-# ufw skips rules it already has. wt0 is NetBird's interface. The delete
-# removes the LAN rule an earlier version added (a no-op once it's gone).
+# ufw skips rules it already has. wt0 is NetBird's interface. The deletes
+# remove LAN rules added during the first SSH setup (2026-11-14): the port-22
+# one and an all-ports one, which also opened every other listener, such as
+# the homelab's Immich ML endpoint, to any 192.168.68.0/22 network (the Deco
+# default). No-ops once they're gone.
 sudo ufw allow in on wt0 to any port 22
 sudo ufw delete allow from 192.168.68.0/22 to any port 22 >/dev/null || true
+sudo ufw delete allow from 192.168.68.0/22 >/dev/null || true
 {{- end }}
 
 echo "=== chezmoi: omarchy setup done ==="
