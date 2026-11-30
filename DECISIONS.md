@@ -51,7 +51,9 @@ Ported:
 - Docker: Omarchy's (base package, socket-activated). Sudoless via the docker
   group, which is root-equivalent; accepted on my own laptop. No Podman.
   Published ports bind to 127.0.0.1 by default (daemon.json `ip`), since
-  they bypass ufw; LAN-facing services opt in explicitly.
+  they bypass ufw; LAN-facing services opt in explicitly. That covers the
+  default bridge only: compose and Supabase networks need their own
+  host_binding_ipv4 option.
 - Agent config: shared AGENTS.md and skills, Claude/Codex/pi settings, MCP
   servers (with mcp-reconnect, which the homelab servers run under). Omarchy keeps its own skills linked beside mine and updates them.
   Codex uses my ChatGPT subscription; Azure is for the work devbox only.
