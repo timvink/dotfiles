@@ -31,6 +31,7 @@ DEVBOX_SOCK="$HOME/.ssh/cm-devbox.sock"
 # Pin the ID: the infra subscription was renamed and has a near-identical sibling.
 DEVBOX_AZ_ARGS=(--subscription 360f09a6-54d6-4cf7-b07b-cff51f409044
   -n vm-devbox-tim-vink -g rg-nwf-devbox-tim-vink --only-show-errors)
+DEVBOX_SSH_ARGS=(-o HostKeyAlgorithms=ssh-ed25519)
 
 # Resolve "<user> <host>" for the live devbox connection without hardcoding the
 # VM's public IP (it changes across deallocations): parse it off the `ssh <ip> -l
@@ -58,7 +59,7 @@ _devbox_dest() {
   conn="$(_devbox_conn)"
   [ -n "$conn" ] || return 1
   read -r user host <<< "$conn"
-  REMOTE_DEST=(-o ControlPath="$DEVBOX_SOCK" -o User="$user" "$host")
+  REMOTE_DEST=("${DEVBOX_SSH_ARGS[@]}" -o ControlPath="$DEVBOX_SOCK" -o User="$user" "$host")
 }
 
 # devbox teardown: resolve the dest while we still can (the socket persists ~30m after
@@ -210,7 +211,7 @@ _devbox_ensure_master() {
   # there for the full persist window looking healthy, and it is exactly what the next
   # devbox rides into a hang — see _ssh_drop_dead_master, which cleans up the ones that
   # slip through this ~60s window. A blip shorter than that rides through untouched.
-  ( az ssh vm "${DEVBOX_AZ_ARGS[@]}" -- \
+  ( az ssh vm "${DEVBOX_AZ_ARGS[@]}" -- "${DEVBOX_SSH_ARGS[@]}" \
       -N -f -D 1080 -R 2489:127.0.0.1:2489 \
       -L 127.0.0.1:18080:127.0.0.1:18080 \
       -L 127.0.0.1:43127:127.0.0.1:43127 \
@@ -275,7 +276,7 @@ _devbox_reclaim_fwd() {
   # The ssh that az spawns for a master carries the forward spec in its args; the [s]
   # keeps grep from matching itself.
   ps -Ao args 2>/dev/null | grep -qE '^([^ ]*/)?[s]sh .*-R 2489:127\.0\.0\.1:2489' && local_live=1
-  out="$(az ssh vm "${DEVBOX_AZ_ARGS[@]}" -- \
+  out="$(az ssh vm "${DEVBOX_AZ_ARGS[@]}" -- "${DEVBOX_SSH_ARGS[@]}" \
     -T -o BatchMode=yes -o ConnectTimeout=10 "local_live=$local_live"'
       port=2489
       me=${SSH_CLIENT%% *}
