@@ -53,7 +53,11 @@ case "$(uname)" in
         clip=pbcopy
         ;;
     *)
+        # The shim sends the URL to my Mac when I'm attached over SSH. Called by
+        # path: on Omarchy /usr/bin precedes ~/.local/bin, so `xdg-open` alone
+        # would open it on the Linux box's own screen.
         opener=xdg-open
+        [ -x "$HOME/.local/bin/xdg-open" ] && opener="$HOME/.local/bin/xdg-open"
         if [ -n "${WAYLAND_DISPLAY:-}" ] && command -v wl-copy >/dev/null 2>&1; then
             clip=wl-copy
         elif command -v xclip >/dev/null 2>&1; then

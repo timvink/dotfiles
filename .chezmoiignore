@@ -297,4 +297,5 @@ remove-devbox-browser-cruft_linux.sh
 !.local/bin/tmux-session-dots
 !.local/bin/tmux-sessionizer
 !.local/bin/tmux-url-open
+!.local/bin/xdg-open
 {{ end }}

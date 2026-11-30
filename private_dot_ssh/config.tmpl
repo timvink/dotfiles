@@ -18,6 +18,9 @@ Host legion
     # Mac only: SOCKS proxy → http://legion:<port> reaches a dev server there
     # (~/.config/proxy.pac; the Legion maps `legion` to loopback in /etc/hosts).
     DynamicForward 1082
+    # Reverse tunnel for the Legion's xdg-open shim (tmux prefix+u, `o` in nvim):
+    # URLs come back to open-url-listener here, as from the homelab.
+    RemoteForward 2489 127.0.0.1:2489
 {{- end }}
     LogLevel FATAL
     # Reusable connection for the `legion` session script (image paste,
