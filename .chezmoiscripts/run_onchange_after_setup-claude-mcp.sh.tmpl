@@ -83,6 +83,9 @@ add_http gethumandesign https://api.gethumandesign.com/mcp
 # Personal servers, gated on includePrivate. activecampaign is my own mailing
 # list and ah is my grocery basket -- neither belongs on a client's machine.
 add_http activecampaign https://stilstaanbijjezelf1.activehosted.com/api/agents/mcp/http
+# Cirrux: my private mail, calendar, drive and docs (https://cirrux.co/help/mcp).
+# Meant to replace Gmail eventually. OAuth picks the workspace and scopes.
+add_http cirrux         https://mcp.cirrux.co/mcp
 {{ end }}
 add_http atlassian      https://mcp.atlassian.com/v1/mcp/authv2
 {{ if dig "includePrivate" false . }}
