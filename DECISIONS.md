@@ -50,6 +50,8 @@ Ported:
   and sync folders are set up by hand in the app, as on the Mac.
 - Docker: Omarchy's (base package, socket-activated). Sudoless via the docker
   group, which is root-equivalent; accepted on my own laptop. No Podman.
+  Published ports bind to 127.0.0.1 by default (daemon.json `ip`), since
+  they bypass ufw; LAN-facing services opt in explicitly.
 - Agent config: shared AGENTS.md and skills, Claude/Codex/pi settings, MCP
   servers (with mcp-reconnect, which the homelab servers run under). Omarchy keeps its own skills linked beside mine and updates them.
   Codex uses my ChatGPT subscription; Azure is for the work devbox only.

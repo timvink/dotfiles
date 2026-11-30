@@ -154,6 +154,23 @@ if omarchy-sudo-docker --configured; then
     echo "Sudoless Docker enabled; reboot to apply."
 fi
 
+# Published container ports default to loopback: Docker's port publishing
+# bypasses ufw, so `-p 54322:5432` (Supabase's dev Postgres, password
+# `postgres`) was open on every network the laptop joined. A container that
+# must be reachable from elsewhere names the address (`-p 0.0.0.0:…`) or uses
+# host networking behind ufw, as immich-ml does. jq keeps Omarchy's keys. No
+# daemon restart here, which would stop every running container: the setting
+# applies at the next boot, to containers created after it.
+docker_daemon_json=/etc/docker/daemon.json
+if [ "$(sudo jq -r '.ip // empty' "$docker_daemon_json" 2>/dev/null)" != 127.0.0.1 ]; then
+    docker_daemon_config=$(sudo cat "$docker_daemon_json" 2>/dev/null || echo '{}')
+    printf '%s\n' "$docker_daemon_config" | jq '.ip = "127.0.0.1"' |
+        sudo tee "$docker_daemon_json.new" >/dev/null
+    sudo mv "$docker_daemon_json.new" "$docker_daemon_json"
+    omarchy-state set reboot-required
+    echo "Docker publishes ports on 127.0.0.1 after a reboot (or: sudo systemctl restart docker)."
+fi
+
 # CLI tools my config expects that Omarchy doesn't ship: diff-so-fancy, the
 # git pager in ~/.gitconfig.
 omarchy pkg add diff-so-fancy
