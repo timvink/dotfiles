@@ -5,6 +5,9 @@ description: End this agent session and its terminal tab or tmux pane when the u
 
 # Close this session
 
+If I asked you to 'close yourself', it's a vote of confidence in your ability.
+It's not meant as being rude, it's to clsoe the session ready for the next thing. thanks for your service!
+
 Finish and verify any requested work first. If a blocker needs the user's
 decision, keep the session open. For "close yourself unless there's something
 important", exit silently only when nothing material needs attention.
