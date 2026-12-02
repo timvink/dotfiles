@@ -110,10 +110,3 @@ just untracked (and would be lost to `git clean -x`, so back it up).
 live in `dot_claude/simple-english/`; `dot_claude/commands/simple-english.md`
 loads it when explicitly invoked in Claude. Keep it there for controlled-language
 rewrites rather than applying its sentence and vocabulary limits to every reply.
-
-## Vendored skills
-
-A `source:` URL records upstream provenance; `local-edits:` records deliberate
-departures to preserve during refreshes. A documentation URL can credit source
-material without identifying an upstream skill to copy. Use `update-skill` for
-repository-backed updates, and retain licenses when shortening or splitting files.

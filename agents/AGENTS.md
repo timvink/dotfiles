@@ -13,10 +13,6 @@ proportionate to the change.
 - commit completed changes
 - you own the codebase and you'll keep building on it. Proactively merge duplicated code, remove unnecessary code, comments and docs, and fix any bugs you encounter.
 
-## Machine configuration and secrets
-
-- I use chezmoi for managing dotfiles and personal machine setup 
-
 ## Supply chain
 
 In my repos: pin GitHub Actions to a full commit SHA with the tag as a comment
@@ -28,6 +24,7 @@ existing longer one.
 
 ## Project tooling and worktrees
 
-Prefer `prek` for new hook setups; retain a project's existing runner.
+Prefer `prek` for new hook setups and Polars for new data work; retain a
+project's existing choices.
 In a worktree, use the project's setup procedure (for example, `make setup`) and
 its `.worktreeinclude` when present. When removing a worktree, clean up.
