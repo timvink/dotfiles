@@ -1,6 +1,6 @@
 ---
 name: chezmoi
-description: Change managed dotfiles, agent configuration, installed packages, or machine setup through the chezmoi source repo. Also locate the source of a live config file.
+description: Use before changing any dotfile, agent configuration (CLAUDE.md, AGENTS.md, skills, MCP servers), installed tool or package, or machine setup. These live files are chezmoi-generated; never hand-edit them. Also locates the source of a live config file.
 ---
 
 # Machine setup via chezmoi

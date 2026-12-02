@@ -5,12 +5,9 @@ description: Retrieve vault credentials or back up and restore secret-bearing .e
 
 # Vault access
 
-Apply this skill to vault credentials, secret-bearing `.env` files, and
-gitignored credential files. Determine whether a `.env` contains secrets before
-editing it; a filename ending in `.env` does not make a file secret. Public,
-non-secret configuration files, such as versioned VM `<user>.env` files, need
-no vault backup, access, or unlock. If an edit removes the last secret, refresh
-the existing backup as well so the deleted credential does not remain there.
+Use this for vault credentials, secret-bearing `.env` files, and gitignored
+credential files. A `.env` name alone doesn't make a file secret; public config
+such as versioned VM `<user>.env` files needs no vault.
 
 Use `rbw` against an already-unlocked Bitwarden/Vaultwarden vault. Never run
 `rbw login` or `rbw unlock`, and never ask for the master password in chat.
