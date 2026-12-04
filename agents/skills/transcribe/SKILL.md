@@ -1,31 +1,72 @@
 ---
 name: transcribe
-description: Transcribe audio or video locally on this Apple Silicon Mac using the existing Handy Whisper model and the bundled helper.
+description: Transcribe audio or video. Quick mode runs Whisper locally on the Mac; high-quality mode runs WhisperX + speaker diarization + Parakeet on the Legion GPU, followed by an LLM cleanup pass. Use for any recording, meeting or interview transcript.
 ---
 
-# Local transcription
+# Transcription
 
-Use `transcribe.sh` beside this file. It converts input to 16 kHz mono WAV and
+Ask which mode first, unless the request already says. Mention the trade-off:
+quick is minutes and plain text; high quality takes longer but has speakers,
+timestamps and corrected jargon.
+
+## Quick: local on the Mac
+
+Only on the Apple Silicon Mac. `transcribe.sh` converts to 16 kHz mono WAV and
 runs whisper.cpp with Handy's model; audio stays on the machine.
 
 ```sh
-~/.local/share/chezmoi/agents/skills/transcribe/transcribe.sh recording.m4a
 ~/.local/share/chezmoi/agents/skills/transcribe/transcribe.sh -l nl interview.mp3
 ~/.local/share/chezmoi/agents/skills/transcribe/transcribe.sh -l en -o /tmp/transcripts a.wav b.wav
 ```
 
-The helper prints each transcript's path. Output defaults to beside the input;
-use `-o` for a chosen directory. Pin the language when known; otherwise the helper
-auto-detects it. Set `HANDY_MODEL` to use a different model file.
+It prints each transcript path (default: beside the input). The model is
+`~/Library/Application Support/com.pais.handy/models/ggml-large-v3-q5_0.bin`
+(`HANDY_MODEL` overrides; Handy downloads it); `whisper-cpp` and `ffmpeg` come
+from the chezmoi macOS package script. Plain text: no timestamps or speakers.
 
-The default model is
-`~/Library/Application Support/com.pais.handy/models/ggml-large-v3-q5_0.bin`.
-Check it exists. Handy downloads it through its settings; `whisper-cpp` and
-`ffmpeg` are declared in the chezmoi macOS package script. Route missing persistent
-dependencies through that setup rather than installing them ad hoc.
+## High quality: Legion + LLM cleanup
 
-This recipe depends on the local model and Apple Silicon tooling; don't assume
-it exists on Linux. Plain text has no timestamps or speaker labels. For segment
-timing, use whisper-cli's `-osrt` or `-oj` output options after the same conversion;
-these do not provide speaker diarization. Verify the output exists and inspect
-its text before reporting the transcript path.
+```sh
+~/.local/share/chezmoi/agents/skills/transcribe/transcribe_hq.sh -l nl recording.mp4   # add -c for Canary too
+```
+
+It extracts FLAC, copies it to the Legion (`ssh legion`, RTX 3070 8 GB) and runs:
+WhisperX large-v3 (batched, aligned) + pyannote `speaker-diarization-community-1`,
+then Parakeet v3 re-transcribes every segment as a second opinion (`-c` adds
+Canary v2 on CPU). It prints a local dir with `combined.json` and `draft.md`;
+`draft.md` has per speaker turn the Whisper text (`W:`) and differing readings
+(`P:`, `C:`). Run it in the background: ~40 min of audio takes ~10 min.
+The audio is deleted from the Legion afterwards.
+
+Then do the cleanup yourself (or a subagent on the strongest model):
+1. Map `SPEAKER_xx` to names from content (who explains, who asks, names said).
+2. Gather context: the user's notes on the meeting (Obsidian), names, companies,
+   domain terms. Ask the user for names you can't resolve.
+3. Write the transcript as `**Name** [mm:ss]: text`, merging turns. Choose per
+   segment between W/P/C readings and fix jargon from context: misheard domain
+   terms are the main error source (e.g. "eigen tevredenschap belasting" was
+   "aangifte vennootschapsbelasting"). Keep the speaker's wording, including
+   filler like "zeg maar"; drop stutters and Whisper's repeated-line hallucinations.
+4. Mark what stays uncertain as `[?]` beside the timestamp so the user can
+   listen back. For a doubtful spot, cut that window from `audio.flac` and
+   rerun it before guessing.
+
+Save Obsidian meeting transcripts as `Meetings/<date> <title> - Transcript.md`
+with a link to and from the meeting's notes.
+
+### Legion setup and gotchas
+
+- Models stay cached for reuse: Whisper, alignment and pyannote in
+  `~/.cache/huggingface`, NeMo checkpoints in `~/models/nemo` (`fetch_models.sh`
+  downloads them with resumable curl, because HF client downloads stall on that
+  link; `HF_HUB_DISABLE_XET=1` for the rest).
+- pyannote is gated: the token in rbw ("Hugging Face read token") has accepted
+  `pyannote/speaker-diarization-community-1`. A 403 means the gate needs accepting.
+- 8 GB VRAM: WhisperX batch 4 (8 OOMs); Canary runs on CPU.
+- For Dutch, Whisper large-v3 benchmarks best (FLEURS nl WER 5.6% vs Parakeet
+  7.5%, Canary 6.1%); Parakeet's value is as an independent second reading.
+  A glossary `initial_prompt` made Whisper recite the prompt; don't use one.
+- Parakeet auto-detects the language per segment, so short segments
+  ("Dat snap ik, ja.") sometimes come back as English nonsense; ignore those.
+- The recording is often confidential: keep audio local to the Mac and Legion,
+  no cloud ASR.
