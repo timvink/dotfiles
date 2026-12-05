@@ -20,11 +20,14 @@ install_if_missing() {
     fi
 }
 
-# tmux — terminal multiplexer. Not from apt: Ubuntu 24.04 ships 3.4. Upstream
+# tmux — terminal multiplexer. Not from apt: Ubuntu 26.04 ships 3.6. Upstream
 # publishes only a source tarball, so build the pinned release into ~/.local
 # (binary in ~/.local/bin shadows any leftover /usr/bin/tmux). Bump TMUX_VERSION
-# to upgrade. A running server keeps its old version until `tmux kill-server`.
+# and TMUX_SHA256 together to upgrade. A running server keeps its old version
+# until `tmux kill-server`. The binary links the distro's ncurses, so a release
+# upgrade can break it (`tmux -V` then fails); rerun this script to rebuild.
 TMUX_VERSION=3.8
+TMUX_SHA256=e79c699c7e949dccd0a4a125e17b8d1261e311b16979dbc8eb34542f3966d82e
 if [ "$(tmux -V 2>/dev/null | awk '{print $2}')" != "$TMUX_VERSION" ] \
     || [ "$(command -v tmux)" != "$HOME/.local/bin/tmux" ]; then
     if [ "$NEED_UPDATE" -eq 0 ]; then
@@ -35,6 +38,7 @@ if [ "$(tmux -V 2>/dev/null | awk '{print $2}')" != "$TMUX_VERSION" ] \
     tmp=$(mktemp -d)
     curl -fsSL -o "$tmp/tmux.tar.gz" \
         "https://github.com/tmux/tmux/releases/download/${TMUX_VERSION}/tmux-${TMUX_VERSION}.tar.gz"
+    echo "$TMUX_SHA256  $tmp/tmux.tar.gz" | sha256sum -c -
     tar -xzf "$tmp/tmux.tar.gz" -C "$tmp"
     ( cd "$tmp/tmux-${TMUX_VERSION}" && ./configure --prefix="$HOME/.local" && make -j"$(nproc)" && make install )
     rm -rf "$tmp"
