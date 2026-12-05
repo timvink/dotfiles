@@ -67,3 +67,14 @@ Host homelab
     ServerAliveInterval 15
     ServerAliveCountMax 4
     ConnectTimeout 10
+{{- if eq .chezmoi.os "darwin" }}
+
+# Hybrid post-quantum key exchange first. Apple's /etc/ssh/crypto.conf
+# prepends classic ecdh-sha2-nistp256 ("^"), so without this every session
+# negotiates it even when the server offers mlkem/sntrup. This file is read
+# before /etc/ssh/ssh_config, so it wins. Darwin only: Linux defaults already
+# put hybrid first, and an algorithm name the local ssh doesn't know aborts
+# every connection (Ubuntu 24.04's OpenSSH 9.6 lacks mlkem768x25519).
+Host *
+    KexAlgorithms mlkem768x25519-sha256,sntrup761x25519-sha512,sntrup761x25519-sha512@openssh.com,curve25519-sha256,curve25519-sha256@libssh.org
+{{- end }}

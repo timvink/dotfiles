@@ -41,6 +41,7 @@ brew install eza
 echo "Installing packages..."
 PACKAGES=(
   git
+  curl # keg-only; on PATH in dot_zshrc.tmpl for hybrid post-quantum TLS
   jq
   tmux
   tree

@@ -90,6 +90,9 @@ export PATH="$HOME/.local/bin:$PATH"
 {{- if eq .chezmoi.os "darwin" }}
 # rustup from Homebrew is keg-only; cargo-installed tools land in ~/.cargo/bin.
 export PATH="/opt/homebrew/opt/rustup/bin:$HOME/.cargo/bin:$PATH"
+# Homebrew curl (OpenSSL) negotiates hybrid post-quantum TLS (X25519MLKEM768);
+# Apple's /usr/bin/curl uses LibreSSL 3.3.6, which can't. Keg-only, so add it.
+export PATH="/opt/homebrew/opt/curl/bin:$PATH"
 {{- end }}
 
 # uv malware scanning: on `uv add` / `uv sync`, check the locked resolution
