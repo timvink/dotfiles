@@ -2,7 +2,7 @@
 # Usage: nemo_segments.py AUDIO OUTDIR LANG MODELS   (MODELS: parakeet or parakeet,canary)
 # Reads OUTDIR/whisperx.json, writes OUTDIR/combined.json: the segments with an extra key per model.
 # Checkpoints are local .nemo files in ~/models/nemo (see fetch_models.sh).
-import json, os, subprocess, sys, tempfile
+import json, os, shutil, subprocess, sys, tempfile
 
 import nemo.collections.asr as nemo_asr
 import torch
@@ -34,4 +34,5 @@ for key in wanted.split(","):
     # Written after each model, so a later model failing keeps the earlier readings.
     json.dump(result, open(os.path.join(out, "combined.json"), "w"), ensure_ascii=False)
 
+shutil.rmtree(tmp)
 print("nemo done")

@@ -5,6 +5,10 @@ read -r HF_TOKEN
 export HF_TOKEN HF_HUB_DISABLE_XET=1 PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True
 audio=$1 out=$2 lang=$3 models=$4
 here=$(dirname "$0")
+# /tmp is a RAM-backed tmpfs with a per-user quota, too small for NeMo to unpack
+# Canary's 6 GB .nemo; scratch goes under OUTDIR, which the caller deletes.
+export TMPDIR="$out/tmp"
+mkdir -p "$TMPDIR"
 bash "$here/fetch_models.sh"
 # 24 h dependency cooldown.
 uvr() { uv run -q --python 3.12 --exclude-newer "$(date -d '-1 day' -I)" "$@"; }
