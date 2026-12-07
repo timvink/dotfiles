@@ -31,6 +31,7 @@ for key in wanted.split(","):
         s[key] = getattr(h, "text", h)
     del model
     torch.cuda.empty_cache()
+    # Written after each model, so a later model failing keeps the earlier readings.
+    json.dump(result, open(os.path.join(out, "combined.json"), "w"), ensure_ascii=False)
 
-json.dump(result, open(os.path.join(out, "combined.json"), "w"), ensure_ascii=False)
 print("nemo done")
