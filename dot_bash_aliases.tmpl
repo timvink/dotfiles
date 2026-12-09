@@ -116,7 +116,7 @@ fi
 # The agent is the pane's own command, `$SHELL -ic '<agent>; exec $SHELL'`. $SHELL,
 # not a bare zsh: Homebrew's zsh comes first on PATH, and a version different from
 # the login shell's makes compinit rebuild its dump in both (~200ms). -i loads
-# .zshrc so cc (a function) / co (an alias) and the private env exist, and the
+# .zshrc so cc / co and the private env exist, and the
 # trailing exec drops you at a working shell once the agent quits. Not send-keys
 # into a fresh shell: that waits for zsh to draw its first (starship) prompt and
 # made the agent ~700ms slower to accept input. Per-project workspaces live in
@@ -227,7 +227,12 @@ ccp() {
 # Codex 0.166's shared server inherits TMUX_PANE from its first launcher, so
 # hooks and agent-note from later tabs update that first tab. Keep each launch's
 # server local to its process so the per-tab dots and notes stay with its pane.
-alias co='codex --no-daemon --yolo'
+if [ -e /etc/nwf-devbox/codex-enabled ]; then
+    # Let the infrastructure-managed co command resolve on NWF devboxes.
+    unalias co 2>/dev/null || :
+else
+    alias co='codex --no-daemon --yolo'
+fi
 # Claude Code via Azure AI Foundry (Sweden Central) instead of the
 # Anthropic subscription — routes inference + billing through the platform's
 # `aif-nwf-claude` Foundry account, authenticating with your `az login` token
