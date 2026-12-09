@@ -17,6 +17,8 @@
 set -eu
 
 if [ "$(uname -s)" = Linux ]; then
+	# Fail before uv fetches GBs of torch on a machine (the homelab) that can't use it.
+	command -v nvidia-smi >/dev/null 2>&1 || { echo "transcribe.sh: needs an NVIDIA GPU on Linux" >&2; exit 1; }
 	exec "$(dirname "$0")/transcribe_cohere.py" "$@"
 fi
 
