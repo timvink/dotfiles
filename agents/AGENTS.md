@@ -1,4 +1,4 @@
-<!-- Shared instructions for Claude Code, Codex, Antigravity, and pi.
+<!-- Shared instructions for coding agents.
      Edit this file in the chezmoi source; agent config paths link here. -->
 
 ## Working approach
@@ -9,7 +9,7 @@ proportionate to the change.
 - use context7 for library or api docs when available
 - For text-only fetches of public pages, try prefixing the URL with `https://markdown.new/`; fetch directly if it fails.
 - use subagents whenever they help
-- review critical work with another agent (claude reviews with codex, codex with claude)
+- Review critical work with another agent.
 - commit completed changes
 - you own the codebase and you'll keep building on it. Proactively merge duplicated code, remove unnecessary code, comments and docs, and fix any bugs you encounter.
 
