@@ -56,6 +56,7 @@ CASKS=(
     netbirdio/tap/netbird-ui
     signal
     whatsapp
+    element # Matrix client
 )
 
 # Trust the netbird tap so brew loads its (third-party) cask/formula

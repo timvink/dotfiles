@@ -143,6 +143,9 @@ fi
 # Started at login from ~/.config/hypr/autostart.lua.
 omarchy pkg add nextcloud-client
 
+# Element, the Matrix client, from Arch's extra repo (the Mac uses the cask).
+omarchy pkg add element-desktop
+
 # Sudoless Docker: join the docker group, which is root-equivalent (any process
 # of mine can `docker run -v /:/host`). Omarchy leaves it off by default; I
 # accept the trade-off on my own dev laptop. Same steps as
