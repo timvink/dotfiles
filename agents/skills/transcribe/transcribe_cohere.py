@@ -48,15 +48,21 @@ logging.disable_progress_bar()
 processor = AutoProcessor.from_pretrained(MODEL, revision=REVISION)
 model = AutoModelForSpeechSeq2Seq.from_pretrained(MODEL, revision=REVISION, dtype=torch.bfloat16).to("cuda").eval()
 
+written = set()
 for path in args.files:
-    if not path.is_file():
-        print(f"transcribe: skip (not a file): {path}", file=sys.stderr)
+    dest = (args.outdir or path.parent).resolve() / f"{path.stem}.txt"
+    if not path.is_file() or dest in written or dest == path.resolve():
+        print(f"transcribe: skip (not a file, or its .txt would overwrite input/output): {path}", file=sys.stderr)
         continue
+    # An absolute path keeps ffmpeg from reading "-" as stdin or "x:" as a protocol.
     pcm = subprocess.run(
-        ["ffmpeg", "-nostdin", "-loglevel", "error", "-i", str(path), "-ar", "16000", "-ac", "1", "-f", "f32le", "-"],
+        ["ffmpeg", "-nostdin", "-loglevel", "error", "-i", str(path.resolve()), "-ar", "16000", "-ac", "1", "-f", "f32le", "-"],
         stdout=subprocess.PIPE,
         check=True,
     ).stdout
+    if len(pcm) < 4 * 16000 // 10:  # under 0.1 s gives non-finite features
+        print(f"transcribe: skip (no audio): {path}", file=sys.stderr)
+        continue
     inputs = processor.apply_transcription_request(
         np.frombuffer(pcm, np.float32), language=None if args.language == "auto" else args.language, sampling_rate=16000
     )
@@ -70,8 +76,7 @@ for path in args.files:
     text = processor.decode(out, skip_special_tokens=True, audio_chunk_index=chunk_index)
     text = text if isinstance(text, str) else text[0]
 
-    outdir = args.outdir or path.parent
-    outdir.mkdir(parents=True, exist_ok=True)
-    dest = outdir / f"{path.stem}.txt"
+    dest.parent.mkdir(parents=True, exist_ok=True)
     dest.write_text(text.strip() + "\n")
+    written.add(dest)
     print(dest)
