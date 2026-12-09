@@ -1,6 +1,6 @@
 ---
 name: transcribe
-description: Transcribe audio or video. Quick mode runs Whisper locally on the Mac; high-quality mode runs WhisperX + speaker diarization + Parakeet on the Legion GPU, followed by an LLM cleanup pass. Use for any recording, meeting or interview transcript.
+description: Transcribe audio or video. Quick mode runs locally (Whisper on the Mac, Cohere Transcribe 2 on the Legion GPU); high-quality mode runs WhisperX + speaker diarization + Parakeet on the Legion GPU, followed by an LLM cleanup pass. Use for any recording, meeting or interview transcript.
 ---
 
 # Transcription
@@ -9,10 +9,11 @@ Ask which mode first, unless the request already says. Mention the trade-off:
 quick is minutes and plain text; high quality takes longer but has speakers,
 timestamps and corrected jargon.
 
-## Quick: local on the Mac
+## Quick: local
 
-Only on the Apple Silicon Mac. `transcribe.sh` converts to 16 kHz mono WAV and
-runs whisper.cpp with Handy's model; audio stays on the machine.
+`transcribe.sh` takes any ffmpeg-readable file; audio stays on the machine. On
+the Mac it runs whisper.cpp with Handy's model; on Linux with an NVIDIA GPU (the
+Legion) it runs Cohere Transcribe 2 via `transcribe_cohere.py`.
 
 ```sh
 ~/.local/share/chezmoi/agents/skills/transcribe/transcribe.sh -l nl interview.mp3
@@ -23,6 +24,14 @@ It prints each transcript path (default: beside the input). The model is
 `~/Library/Application Support/com.pais.handy/models/ggml-large-v3-q5_0.bin`
 (`HANDY_MODEL` overrides; Handy downloads it); `whisper-cpp` and `ffmpeg` come
 from the chezmoi macOS package script. Plain text: no timestamps or speakers.
+
+On Linux, `transcribe_cohere.py` is a uv script running
+`CohereLabs/cohere-transcribe-2.0` (2B, bf16; transformers and the model
+revision are pinned in it). It needs `uv`, `ffmpeg` and ~6 GiB free VRAM, so it
+can OOM next to another GPU job; the first run downloads ~4 GB. Languages: ar de
+el en es fr it ja ko nl pl pt vi zh. Pin `-l` for clips under 4 s, where
+auto-detect is unreliable, and pass several files per call (model load is slow).
+An hour of audio takes about a minute.
 
 ## High quality: Legion + LLM cleanup
 
@@ -63,8 +72,9 @@ with a link to and from the meeting's notes.
 - pyannote is gated: the token in rbw ("Hugging Face read token") has accepted
   `pyannote/speaker-diarization-community-1`. A 403 means the gate needs accepting.
 - 8 GB VRAM: WhisperX batch 4 (8 OOMs); Canary runs on CPU.
-- For Dutch, Whisper large-v3 benchmarks best (FLEURS nl WER 5.6% vs Parakeet
-  7.5%, Canary 6.1%); Parakeet's value is as an independent second reading.
+- Dutch FLEURS WER: Cohere Transcribe 2 3.5% (measured on the Legion; not yet
+  in this pipeline), Whisper large-v3 5.6%, Canary 6.1%, Parakeet 7.5%.
+  Parakeet's value is as an independent second reading.
   A glossary `initial_prompt` made Whisper recite the prompt; don't use one.
 - Parakeet auto-detects the language per segment, so short segments
   ("Dat snap ik, ja.") sometimes come back as English nonsense; ignore those.

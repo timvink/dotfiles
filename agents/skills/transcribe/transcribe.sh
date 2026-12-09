@@ -1,6 +1,8 @@
 #!/bin/sh
-# Local, offline speech-to-text on macOS using the Whisper large-v3 model that
-# the Handy app (https://handy.computer) already downloaded. No cloud, no API key.
+# Local, offline speech-to-text. No cloud, no API key.
+#   Linux (NVIDIA GPU): Cohere Transcribe 2 via transcribe_cohere.py.
+#   macOS: the Whisper large-v3 model that the Handy app (https://handy.computer)
+#   already downloaded, run with whisper.cpp.
 #
 # Usage:
 #   transcribe.sh [-l LANG] [-o OUTDIR] FILE [FILE ...]
@@ -9,13 +11,14 @@
 #   -o OUTDIR  write .txt transcripts here. Default: alongside each input file.
 #   -h         show this help.
 #
-# Each input (any ffmpeg-readable audio/video) is converted to 16 kHz mono WAV
-# in a temp dir, then transcribed with whisper-cli. Prints each transcript path.
-#
-# Requires (macOS / Apple Silicon): Handy.app's downloaded model,
-# `brew install whisper-cpp`, and ffmpeg. See SKILL.md for the full story.
+# Each input (any ffmpeg-readable audio/video) is converted to 16 kHz mono
+# and transcribed. Prints each transcript path. See SKILL.md for requirements.
 
 set -eu
+
+if [ "$(uname -s)" = Linux ]; then
+	exec "$(dirname "$0")/transcribe_cohere.py" "$@"
+fi
 
 MODEL="${HANDY_MODEL:-$HOME/Library/Application Support/com.pais.handy/models/ggml-large-v3-q5_0.bin}"
 LANG_OPT="auto"
