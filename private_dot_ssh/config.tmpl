@@ -3,6 +3,10 @@
 # at `chezmoi apply` time from the rbw entry "homelab-ssh" (username field =
 # login user, password field = LAN IP or hostname). Create it once with:
 #   rbw add homelab-ssh <lan-ip> --username timvink
+
+# Hosts that must not appear in this public repo go in unmanaged files here.
+Include ~/.ssh/config.d/*
+
 Host github.com
   AddKeysToAgent yes
   IdentityFile ~/.ssh/id_ed25519
