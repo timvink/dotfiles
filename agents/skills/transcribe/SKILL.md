@@ -1,6 +1,6 @@
 ---
 name: transcribe
-description: Transcribe audio or video. Quick mode runs locally (Whisper on the Mac, Cohere Transcribe 2 on the Legion GPU); high-quality mode runs WhisperX + speaker diarization + Parakeet on the Legion GPU, followed by an LLM cleanup pass. Use for any recording, meeting or interview transcript.
+description: Transcribe audio or video. Quick mode runs locally (Whisper on the Mac, Cohere Transcribe 2 on the Legion GPU); high-quality mode runs WhisperX + speaker diarization + a Cohere Transcribe 2 second reading on the Legion GPU, followed by an LLM cleanup pass. Use for any recording, meeting or interview transcript.
 ---
 
 # Transcription
@@ -41,10 +41,13 @@ An hour of audio takes about a minute.
 
 It extracts FLAC, copies it to the Legion (`ssh legion`, RTX 3070 8 GB) and runs:
 WhisperX large-v3 (batched, aligned) + pyannote `speaker-diarization-community-1`,
-then Parakeet v3 re-transcribes every segment as a second opinion (`-c` adds
-Canary v2 on CPU). It prints a local dir with `combined.json` and `draft.md`;
+then Cohere Transcribe 2 re-transcribes every segment as a second reading (`-c`
+adds Canary v2 on CPU). It prints a local dir with `combined.json` and `draft.md`;
 `draft.md` has per speaker turn the Whisper text (`W:`) and differing readings
-(`P:`, `C:`). Run it in the background: ~40 min of audio takes ~10 min.
+(`cohere:`, `canary:`). Whisper supplies the segments, timing and speakers; the
+Cohere reading is expected to have fewer word errors (Dutch WER 3.5% vs 5.6%).
+Each second reading hears 0.3 s past the segment edges, so it can carry an
+extra word from the neighbouring segment; drop it. Run it in the background: ~40 min of audio takes ~10 min.
 The run's files are deleted from the Legion afterwards, also when it is stopped.
 
 Then do the cleanup yourself (or a subagent on the strongest model):
@@ -52,7 +55,8 @@ Then do the cleanup yourself (or a subagent on the strongest model):
 2. Gather context: the user's notes on the meeting (Obsidian), names, companies,
    domain terms. Ask the user for names you can't resolve.
 3. Write the transcript as `**Name** [mm:ss]: text`, merging turns. Choose per
-   segment between W/P/C readings and fix jargon from context: misheard domain
+   segment between the readings, preferring `cohere:` over `W:` unless context
+   says otherwise, and fix jargon from context: misheard domain
    terms are the main error source (e.g. "eigen tevredenschap belasting" was
    "aangifte vennootschapsbelasting"). Keep the speaker's wording, including
    filler like "zeg maar"; drop stutters and Whisper's repeated-line hallucinations.
@@ -71,13 +75,13 @@ with a link to and from the meeting's notes.
   link; `HF_HUB_DISABLE_XET=1` for the rest).
 - pyannote is gated: the token in rbw ("Hugging Face read token") has accepted
   `pyannote/speaker-diarization-community-1`. A 403 means the gate needs accepting.
-- 8 GB VRAM: WhisperX batch 4 (8 OOMs); Canary runs on CPU.
-- Dutch FLEURS WER: Cohere Transcribe 2 3.5% (measured on the Legion; not yet
-  in this pipeline), Whisper large-v3 5.6%, Canary 6.1%, Parakeet 7.5%.
-  Parakeet's value is as an independent second reading.
+- 8 GB VRAM: WhisperX batch 4 (8 OOMs); Cohere runs after it in its own
+  process; Canary runs on CPU. Cohere supports only ar de el en es fr it ja ko
+  nl pl pt vi zh, so `-l` must be one of those.
+- Dutch FLEURS WER: Cohere Transcribe 2 3.5% (measured on the Legion), Whisper
+  large-v3 5.6%, Canary 6.1%. WhisperX can't load Cohere (it runs only
+  CTranslate2 Whisper models), so Cohere is the second reading.
   A glossary `initial_prompt` made Whisper recite the prompt; don't use one.
-- Parakeet auto-detects the language per segment, so short segments
-  ("Dat snap ik, ja.") sometimes come back as English nonsense; ignore those.
 - Before a run, spot-check a few clips with the quick mode: the language (`-l`
   defaults to nl, and English calls happen) and that the other side is audible.
   Tim's OBS recordings can hold only his mic, so whatever played in his

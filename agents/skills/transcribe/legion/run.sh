@@ -9,11 +9,18 @@ here=$(dirname "$0")
 # Canary's 6 GB .nemo; scratch goes under OUTDIR, which the caller deletes.
 export TMPDIR="$out/tmp"
 mkdir -p "$TMPDIR"
-bash "$here/fetch_models.sh"
 # 24 h dependency cooldown.
 uvr() { uv run -q --python 3.12 --exclude-newer "$(date -d '-1 day' -I)" "$@"; }
 uvr --with whisperx python -I "$here/whisperx_diarize.py" "$audio" "$out" "$lang" > "$out/whisperx.log" 2>&1
-# Canary's bundled timestamp checkpoint fails torch>=2.6's weights_only load; the
-# .nemo files are NVIDIA's, fetched by fetch_models.sh, so full unpickling is accepted here.
-TORCH_FORCE_NO_WEIGHTS_ONLY_LOAD=1 uvr --with "nemo_toolkit[asr]" python -I "$here/nemo_segments.py" "$audio" "$out" "$lang" "$models" > "$out/nemo.log" 2>&1
+python3 -I "$here/segments.py" cut "$out" "$audio"
+# Cohere Transcribe 2 re-reads every segment; the script pins its own dependencies.
+uv run -q --script "$here/transcribe_cohere.py" -l "$lang" -o "$out/cohere" "$out"/clips/*.wav > "$out/cohere.log" 2>&1
+python3 -I "$here/segments.py" add "$out" cohere
+if [[ $models == *canary* ]]; then
+	bash "$here/fetch_models.sh"
+	# Canary's bundled timestamp checkpoint fails torch>=2.6's weights_only load; the
+	# .nemo file is NVIDIA's, fetched by fetch_models.sh, so full unpickling is accepted here.
+	TORCH_FORCE_NO_WEIGHTS_ONLY_LOAD=1 uvr --with "nemo_toolkit[asr]" python -I "$here/canary_segments.py" "$out" "$lang" > "$out/canary.log" 2>&1
+	python3 -I "$here/segments.py" add "$out" canary
+fi
 echo "legion done"

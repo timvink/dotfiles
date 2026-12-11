@@ -1,5 +1,5 @@
 # combined.json -> review draft for the LLM cleanup pass: speaker turns with the WhisperX text,
-# plus each segment's Parakeet/Canary reading where it differs.
+# plus each segment's Cohere/Canary reading where it differs.
 # Usage: python3 -I draft.py combined.json > draft.md
 import json, sys
 
@@ -25,7 +25,7 @@ for s in segs:
         print(f"\n## {spk} [{ts(s['start'])}]")
         prev = spk
     print(f"- [{ts(s['start'])}] W: {text}")
-    for key in ("parakeet", "canary"):
+    for key in ("cohere", "canary"):
         alt = (s.get(key) or "").strip()
         if alt and norm(alt) != norm(text):
-            print(f"  {key[0].upper()}: {alt}")
+            print(f"  {key}: {alt}")

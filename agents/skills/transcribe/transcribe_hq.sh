@@ -1,6 +1,6 @@
 #!/bin/sh
 # High-quality transcription on the Legion: WhisperX large-v3 + pyannote diarization,
-# plus a per-segment second opinion from Parakeet v3 (and optionally Canary v2).
+# plus a per-segment second reading from Cohere Transcribe 2 (and optionally Canary v2).
 #
 # Usage: transcribe_hq.sh [-l LANG] [-c] [-o OUTDIR] FILE
 #   -l LANG    language code (default nl)
@@ -10,11 +10,11 @@
 # Prints OUTDIR. The run's files are deleted from the Legion afterwards, also when stopped.
 set -eu
 
-LANG_OPT=nl MODELS=parakeet OUTDIR=""
+LANG_OPT=nl MODELS=cohere OUTDIR=""
 while getopts "l:co:" opt; do
 	case "$opt" in
 		l) LANG_OPT="$OPTARG" ;;
-		c) MODELS=parakeet,canary ;;
+		c) MODELS=cohere,canary ;;
 		o) OUTDIR="$OPTARG" ;;
 		*) sed -n '2,11s/^# \{0,1\}//p' "$0" >&2; exit 2 ;;
 	esac
@@ -39,7 +39,7 @@ stop_remote
 trap stop_remote EXIT
 trap 'exit 130' INT TERM HUP
 ssh legion "mkdir -p $remote/tool $remote/audio $remote/out"
-scp -q "$here"/legion/*.py "$here"/legion/*.sh "legion:tmp/transcribe-hq/tool/"
+scp -q "$here"/legion/*.py "$here"/legion/*.sh "$here/transcribe_cohere.py" "legion:tmp/transcribe-hq/tool/"
 scp -q "$OUTDIR/audio.flac" "legion:tmp/transcribe-hq/audio/"
 # In the background, because sh runs a trap only once the foreground command ends;
 # wait returns on a signal. The cleanup deletes the logs, so show them on failure.
