@@ -7,7 +7,7 @@
 #   -c         also run Canary v2 (on CPU; slower)
 #   -o OUTDIR  where combined.json and draft.md land (default: a new temp dir)
 #
-# Prints OUTDIR. The audio is deleted from the Legion afterwards.
+# Prints OUTDIR. The run's files are deleted from the Legion afterwards, also when stopped.
 set -eu
 
 LANG_OPT=nl MODELS=parakeet OUTDIR=""
@@ -31,12 +31,17 @@ token=$(rbw get "Hugging Face read token")
 ffmpeg -nostdin -loglevel error -y -i "$1" -vn -ac 1 -ar 16000 -c:a flac "$OUTDIR/audio.flac"
 
 remote='~/tmp/transcribe-hq'
-ssh legion "rm -rf $remote && mkdir -p $remote/tool $remote/audio $remote/out"
+# Stopping this script only drops the ssh session: the Legion job runs on, holding
+# the GPU and the audio. So kill a leftover job and clear its files before starting,
+# and on exit. The [t] keeps pkill from matching the remote shell that runs it.
+stop_remote() { ssh legion "pkill -f '[t]ranscribe-hq/tool/'; rm -rf $remote"; }
+stop_remote
+ssh legion "mkdir -p $remote/tool $remote/audio $remote/out"
 scp -q "$here"/legion/*.py "$here"/legion/*.sh "legion:tmp/transcribe-hq/tool/"
 scp -q "$OUTDIR/audio.flac" "legion:tmp/transcribe-hq/audio/"
-trap 'ssh legion "rm -rf $remote/audio"' EXIT
+trap stop_remote EXIT
+trap 'exit 130' INT TERM HUP
 printf '%s\n' "$token" | ssh legion "bash $remote/tool/run.sh $remote/audio/audio.flac $remote/out $LANG_OPT $MODELS"
 scp -q "legion:tmp/transcribe-hq/out/combined.json" "$OUTDIR/"
 python3 -I "$here/draft.py" "$OUTDIR/combined.json" > "$OUTDIR/draft.md"
-ssh legion "rm -rf $remote"
 echo "$OUTDIR"

@@ -36,7 +36,7 @@ then Parakeet v3 re-transcribes every segment as a second opinion (`-c` adds
 Canary v2 on CPU). It prints a local dir with `combined.json` and `draft.md`;
 `draft.md` has per speaker turn the Whisper text (`W:`) and differing readings
 (`P:`, `C:`). Run it in the background: ~40 min of audio takes ~10 min.
-The audio is deleted from the Legion afterwards.
+The run's files are deleted from the Legion afterwards, also when it is stopped.
 
 Then do the cleanup yourself (or a subagent on the strongest model):
 1. Map `SPEAKER_xx` to names from content (who explains, who asks, names said).
@@ -68,5 +68,9 @@ with a link to and from the meeting's notes.
   A glossary `initial_prompt` made Whisper recite the prompt; don't use one.
 - Parakeet auto-detects the language per segment, so short segments
   ("Dat snap ik, ja.") sometimes come back as English nonsense; ignore those.
+- Before a run, spot-check a few clips with the quick mode: the language (`-l`
+  defaults to nl, and English calls happen) and that the other side is audible.
+  Tim's OBS recordings can hold only his mic, so whatever played in his
+  headphones is missing; long gaps between his turns in `draft.md` are the sign.
 - The recording is often confidential: keep audio local to the Mac and Legion,
   no cloud ASR.
