@@ -36,12 +36,16 @@ remote='~/tmp/transcribe-hq'
 # and on exit. The [t] keeps pkill from matching the remote shell that runs it.
 stop_remote() { ssh legion "pkill -f '[t]ranscribe-hq/tool/'; rm -rf $remote"; }
 stop_remote
+trap stop_remote EXIT
+trap 'exit 130' INT TERM HUP
 ssh legion "mkdir -p $remote/tool $remote/audio $remote/out"
 scp -q "$here"/legion/*.py "$here"/legion/*.sh "legion:tmp/transcribe-hq/tool/"
 scp -q "$OUTDIR/audio.flac" "legion:tmp/transcribe-hq/audio/"
-trap stop_remote EXIT
-trap 'exit 130' INT TERM HUP
-printf '%s\n' "$token" | ssh legion "bash $remote/tool/run.sh $remote/audio/audio.flac $remote/out $LANG_OPT $MODELS"
+# In the background, because sh runs a trap only once the foreground command ends;
+# wait returns on a signal. The cleanup deletes the logs, so show them on failure.
+printf '%s\n' "$token" | ssh legion "bash $remote/tool/run.sh $remote/audio/audio.flac $remote/out $LANG_OPT $MODELS ||
+	{ tail -n 30 $remote/out/*.log >&2; exit 1; }" &
+wait $!
 scp -q "legion:tmp/transcribe-hq/out/combined.json" "$OUTDIR/"
 python3 -I "$here/draft.py" "$OUTDIR/combined.json" > "$OUTDIR/draft.md"
 echo "$OUTDIR"
