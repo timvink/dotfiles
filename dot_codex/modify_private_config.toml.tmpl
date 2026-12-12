@@ -210,7 +210,7 @@ command = "{{ .chezmoi.homeDir }}/.local/bin/mcp-reconnect"
 args = ["ssh", "-T", "-o", "BatchMode=yes", "-o", "ControlPath=none", "-o", "ClearAllForwardings=yes", "-o", "ServerAliveInterval=15", "-o", "ServerAliveCountMax=2", "homelab", "docker", "exec", "-i", "openclaw-obsidian-mcp", "node_modules/.bin/mcpvault", "/vault"]
 {{-   end }}
 
-# Task lists on the homelab — mirrors the Claude entry.
+# Task lists and contacts on the homelab — mirrors the Claude entry.
 [mcp_servers.tasks]
 {{-   if eq .chezmoi.hostname "homelab" }}
 command = "docker"

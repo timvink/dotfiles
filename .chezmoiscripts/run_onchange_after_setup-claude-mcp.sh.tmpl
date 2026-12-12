@@ -109,8 +109,9 @@ add_stdio obsidian docker exec -i openclaw-obsidian-mcp node_modules/.bin/mcpvau
 {{-   else }}
 add_stdio obsidian $HOMELAB_SSH docker exec -i openclaw-obsidian-mcp node_modules/.bin/mcpvault /vault
 {{-   end }}
-# Task lists (CalDAV in Nextcloud), served by the tasks-mcp container on the
-# homelab (timvink-homelab repo, tasks-mcp/README.md). Same stdio-over-
+# Task lists and contacts (CalDAV/CardDAV in Nextcloud), served by the
+# tasks-mcp container on the homelab (timvink-homelab repo,
+# tasks-mcp/README.md). Same stdio-over-
 # docker-exec pattern as the vault, for the same reasons.
 {{-   if eq .chezmoi.hostname "homelab" }}
 add_stdio tasks docker exec -i tasks-mcp tasks-mcp
