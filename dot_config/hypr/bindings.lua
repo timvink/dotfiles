@@ -31,7 +31,7 @@
 -- Dictation keys from before Alt + Space and Right Alt became the defaults.
 -- Remove these lines to give the keys back to applications.
 if o.dictation_installed and o.dictation_installed() then
-  o.bind("SUPER + CTRL + X", "Toggle dictation", "omarchy-dictation toggle")
+  o.rebind("SUPER + CTRL + X", "Toggle dictation", "omarchy-dictation toggle")
   o.bind_hold("F9", "Start dictation (push-to-talk)", "omarchy-dictation start", "Stop dictation (push-to-talk)", "omarchy-dictation stop")
 end
 
@@ -49,6 +49,9 @@ o.bind(hyper .. "E", "Files", { launch = "nautilus --new-window", focus = "^org\
 -- Not { omarchy = "spotify" }: its unanchored pattern also matches a Firefox
 -- window whose title mentions Spotify. The setup script installs it.
 o.bind(hyper .. "A", "Spotify", { launch = "spotify", focus = "^Spotify$" })
+-- Electron doesn't detect the GNOME keyring under Hyprland; without the flag a
+-- first launch stops at Element's "System unsupported" dialog.
+o.bind(hyper .. "S", "Element", { launch = "element-desktop --password-store=gnome-libsecret", focus = "^Element$" })
 -- TodoTim is an Omarchy shell plugin (installed by .chezmoiscripts), so Hyper+T
 -- toggles its panel instead of focusing a window.
 o.bind(hyper .. "T", "TodoTim", { panel = "timvink.todotim" })

@@ -36,11 +36,10 @@ Ported:
   key pressed sooner types s, so rolls are safe; plain s with Ctrl/Super/Alt/Hyper.
 - Hyper app launcher in ~/.config/hypr/bindings.lua, same keys as the Mac:
   F Firefox, D Ghostty, R Obsidian, E Nautilus, A Spotify, W Signal ⇄
-  WhatsApp, T TodoTim (its Omarchy shell plugin, installed from GitHub
-  releases like the Mac app). Focus the open window, else launch. S (Element
-  on the Mac) is not bound here yet, no repeat-to-cycle (I keep one window
-  per app). The setup script installs Spotify, Signal, Element and the
-  WhatsApp web app.
+  WhatsApp, S Element, T TodoTim (its Omarchy shell plugin, installed from
+  GitHub releases like the Mac app). Focus the open window, else launch. No
+  repeat-to-cycle (I keep one window per app). The setup script installs
+  Spotify, Signal, Element and the WhatsApp web app.
 - Window switching, hybrid: Obsidian (7), Signal + WhatsApp (8) and Spotify
   (9) get dedicated workspaces; Firefox and Ghostty share the current one.
   Alt+Tab jumps to the previous window on any workspace, replacing Omarchy's
