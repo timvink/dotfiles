@@ -24,7 +24,7 @@ left-hand so the right hand stays free for the mouse. Mnemonics:
 | Key | App | Mnemonic |
 |-----|-----|----------|
 | `A` | Spotify | "Audio" |
-| `S` | Teams | "Social" |
+| `S` | Element | "Social" |
 | `D` | Rex | "Dev" |
 | `F` | Firefox | Firefox |
 | `W` | Signal ⇄ WhatsApp | "Whisper" / WhatsApp (toggles between the two, Signal first) |

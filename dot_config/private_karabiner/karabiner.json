@@ -440,7 +440,7 @@
                         ]
                     },
                     {
-                        "description": "Hyper + S to open Microsoft Teams (repeat to cycle windows)",
+                        "description": "Hyper + S to open Element (repeat to cycle windows)",
                         "manipulators": [
                             {
                                 "type": "basic",
@@ -458,7 +458,7 @@
                                 },
                                 "conditions": [
                                     { "type": "variable_if", "name": "hyper_app", "value": "s" },
-                                    { "type": "frontmost_application_if", "bundle_identifiers": ["com.microsoft.teams2"] }
+                                    { "type": "frontmost_application_if", "bundle_identifiers": ["im.riot.app"] }
                                 ]
                             },
                             {
@@ -466,7 +466,7 @@
                                 "from": { "key_code": "s", "modifiers": { "mandatory": ["command", "control", "option", "shift"] } },
                                 "to": [
                                     { "set_variable": { "name": "hyper_app", "value": "s" } },
-                                    { "software_function": { "open_application": { "bundle_identifier": "com.microsoft.teams2" } } }
+                                    { "software_function": { "open_application": { "bundle_identifier": "im.riot.app" } } }
                                 ],
                                 "to_delayed_action": {
                                     "to_if_invoked": [
