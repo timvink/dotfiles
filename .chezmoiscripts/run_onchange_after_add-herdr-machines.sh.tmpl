@@ -9,17 +9,23 @@
   itself), and only once herdr-core exists: the app installs it at first
   launch, after the first apply. The stat gate changes this script's content
   then, so it runs on the next apply. It runs once: a machine I remove in
-  Herdr stays removed. If the homelab is unreachable it fails, and the next
-  apply retries.
+  Herdr stays removed. hc records nothing when it can't log in, so an
+  unreachable homelab fails the script (and stops the apply there) until an
+  apply finds it reachable.
 */ -}}
 {{ if and (dig "includePrivate" false .) (dig "includeDesktop" false .) (stat (joinPath .chezmoi.homeDir ".local/bin/herdr-core")) -}}
 #!/bin/sh
 set -eu
 hc="$HOME/.local/bin/herdr-core"
-if "$hc" machine ls --json | jq -e '.machines[] | select(.target == "homelab")' >/dev/null; then
-    exit 0
-fi
+# Fails closed: if hc or jq errors, set -e stops here instead of adding a
+# duplicate (hc would name it homelab-2).
+machines=$("$hc" machine ls --json)
+added=$(printf '%s' "$machines" | jq '[.machines[] | select(.target == "homelab")] | length')
+[ "$added" -eq 0 ] || exit 0
 # --install: if the homelab's core is missing or too old, copy this one there
 # instead of asking, as hc does in a terminal.
-"$hc" machine add homelab --install --json </dev/null
+if ! "$hc" machine add homelab --install --json </dev/null; then
+    echo "Herdr: can't add the homelab. Check that \`ssh homelab\` logs in without a prompt, then apply again." >&2
+    exit 1
+fi
 {{ end -}}
