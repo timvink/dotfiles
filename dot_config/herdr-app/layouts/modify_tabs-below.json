@@ -7,6 +7,8 @@
 # If main.json no longer has the blocks this moves, the last generated layout
 # stays and a warning says so.
 #
+# Notifications come from mods/quiet-toast: Herdr's, without its agent notes.
+#
 # Selecting it is per machine (ctrl-shift-l, or Settings > Look): Herdr keeps
 # the active layout in shared.json, which it rewrites while it runs.
 
@@ -20,6 +22,7 @@ if ! out=$(jq --indent 2 '
      or ([.. | objects | select(.id? == "tabs" and .content.mod? == "sheet-tabs")] | length) != 1
   then error("work column is not tabs, work-body, work-bottom") else . end
   | .title = "Herdr, tabs below"
+  | .toast = "quiet-toast"
   | del(.preview)
   | (.. | objects | select(.id? == "work") | .children) |= (
       (map({key: .id, value: .}) | from_entries) as $c
