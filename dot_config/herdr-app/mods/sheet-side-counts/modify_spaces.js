@@ -24,11 +24,11 @@ done
 
 echo 'import { agents as agentList } from "herdr";'
 A="$rows" B="$rows this.working = workingBySpace();" \
-C="$tail" D="${tail%,}.when(w.status !== null, (el) => el.child(agentCount(t, w.status, this.working.get(w.id) ?? 0)))," \
+C="$tail" D="${tail%,}.when(Boolean(w.status), (el) => el.child(agentCount(t, w.status, this.working.get(w.id) ?? 0)))," \
   perl -pe 's/\Q$ENV{A}\E/$ENV{B}/; s/\Q$ENV{C}\E/$ENV{D}/' "$src"
 cat <<'JS'
 
-// Agents working, per space id. A helper counts only with a pane of its own.
+// Agents working, per space id.
 function workingBySpace() {
   const n = new Map();
   for (const a of agentList()) if (a.status === "working") n.set(a.space, (n.get(a.space) ?? 0) + 1);
