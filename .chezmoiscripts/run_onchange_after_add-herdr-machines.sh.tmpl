@@ -1,0 +1,25 @@
+{{- /*
+  Adds the homelab as a Herdr machine, so Herdr spaces can live there; its
+  herdr-core comes from run_onchange_setup_private_packages_linux.sh.tmpl.
+  hc keeps its machine list as state (~/.local/state/herdr-core/default/
+  machines.json, with each remote core's identity), so this goes through
+  `hc machine add` rather than a managed file.
+
+  Private desktops only (the homelab has includeDesktop off, so it never adds
+  itself), and only once herdr-core exists: the app installs it at first
+  launch, after the first apply. The stat gate changes this script's content
+  then, so it runs on the next apply. It runs once: a machine I remove in
+  Herdr stays removed. If the homelab is unreachable it fails, and the next
+  apply retries.
+*/ -}}
+{{ if and (dig "includePrivate" false .) (dig "includeDesktop" false .) (stat (joinPath .chezmoi.homeDir ".local/bin/herdr-core")) -}}
+#!/bin/sh
+set -eu
+hc="$HOME/.local/bin/herdr-core"
+if "$hc" machine ls --json | jq -e '.machines[] | select(.target == "homelab")' >/dev/null; then
+    exit 0
+fi
+# --install: if the homelab's core is missing or too old, copy this one there
+# instead of asking, as hc does in a terminal.
+"$hc" machine add homelab --install --json </dev/null
+{{ end -}}

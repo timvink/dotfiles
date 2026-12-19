@@ -239,6 +239,9 @@ remove-devbox-browser-cruft_linux.sh
 !.config/herdr-app/mods/projects
 !.config/herdr-app/mods/projects/**
 {{ end }}
+# Herdr: adds the homelab as a machine (the script gates itself to private
+# desktops with herdr-core).
+!.chezmoiscripts/add-herdr-machines.sh
 # Hyprland: ~/.config/hypr is mine to edit (Omarchy manual, "Dotfiles");
 # managed files hold the stock content plus my lines.
 !.config/hypr
