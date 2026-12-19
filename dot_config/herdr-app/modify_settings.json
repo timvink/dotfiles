@@ -1,0 +1,15 @@
+#!/bin/sh
+# Herdr's settings.json, which Herdr also writes (zoom keys, Settings > Look).
+# Only the keys below are mine; the rest is left as Herdr writes it.
+#
+# option_as_alt "left": the left Option key is Alt, for the alt-* keys in
+# keys.json; the right one still types special characters and accents. Same
+# split as Ghostty's macos-option-as-alt. Herdr's default ("auto") makes both
+# Options Alt on the ABC layout. macOS only; Linux ignores it.
+#
+# chezmoi modify_ script: stdin = current target, stdout = new content. On empty
+# stdin jq prints nothing, so Herdr writes the file itself on first launch.
+
+set -eu
+
+jq --indent 2 '.option_as_alt = "left"'

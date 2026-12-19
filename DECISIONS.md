@@ -49,7 +49,9 @@ Ported:
 - Nextcloud desktop client (homelab), started at login in the tray. Account
   and sync folders are set up by hand in the app, as on the Mac.
 - Herdr desktop app with herdr-core, from upstream's installer (not the
-  community-built AUR packages). It updates itself afterwards.
+  community-built AUR packages). It updates itself afterwards. Its keymap
+  gets the tmux Alt keys merged in and Alt+f opens the projects picker
+  (once Herdr has run and written its own keys.json).
 - Docker: Omarchy's (base package, socket-activated). Sudoless via the docker
   group, which is root-equivalent; accepted on my own laptop. No Podman.
   Published ports bind to 127.0.0.1 by default (daemon.json `ip`), since

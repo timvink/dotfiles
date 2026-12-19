@@ -88,6 +88,11 @@ Library/LaunchAgents/com.timvink.youtube-history.plist
 {{ if not (stat (joinPath .chezmoi.homeDir "Obsidian/vault/.obsidian")) }}
 Obsidian
 {{ end }}
+# Herdr: only once Herdr has written its own keys.json. The keys.json script
+# merges into that file, and a keymap built from nothing would hold only my keys.
+{{ if not (stat (joinPath .chezmoi.homeDir ".config/herdr-app/keys.json")) }}
+.config/herdr-app
+{{ end }}
 {{ if not (dig "includeDesktop" false .) }}
 private_dot_pi
 .chezmoiscripts/setup_pi-packages.sh
@@ -224,6 +229,16 @@ remove-devbox-browser-cruft_linux.sh
 !.config
 !.config/tmux
 !.config/tmux/tmux.conf
+# Herdr: the tmux keys merged into its keymap, and the alt+f projects picker.
+# Not settings.json: its one setting is macOS-only. Gated like the ignore line
+# above, because these excludes would otherwise win over it.
+{{ if stat (joinPath .chezmoi.homeDir ".config/herdr-app/keys.json") }}
+!.config/herdr-app
+!.config/herdr-app/keys.json
+!.config/herdr-app/mods
+!.config/herdr-app/mods/projects
+!.config/herdr-app/mods/projects/**
+{{ end }}
 # Hyprland: ~/.config/hypr is mine to edit (Omarchy manual, "Dotfiles");
 # managed files hold the stock content plus my lines.
 !.config/hypr

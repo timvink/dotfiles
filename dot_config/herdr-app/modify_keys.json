@@ -1,0 +1,33 @@
+#!/bin/sh
+# Herdr's keymap, with my tmux navigation (dot_tmux.conf) merged into Herdr's
+# own defaults. Herdr writes keys.json on first launch with defaults for the
+# platform (cmd-* on the Mac), so this merges rather than owning the file, and
+# the Omarchy copy keeps its Linux defaults. One cost: Herdr refreshes an
+# untouched keys.json on upgrade, and once edited it no longer gets new default
+# shortcuts; add those by hand.
+#
+# Alt + vim keys, no prefix, as in tmux (space = tmux session/workspace, tab =
+# tmux window):
+#   alt-h / alt-l   previous / next tab
+#   alt-j / alt-k   next / previous space
+#   alt-t           new tab (starts in the focused terminal's folder)
+#   alt-r           rename the tab (Herdr asks for the name)
+#   alt-f           projects: switch to a space or open a project (mods/projects)
+# `global` wins over the programs in the terminal, as tmux's root bindings do,
+# so these keys don't reach nvim, Claude Code or a tmux running inside Herdr.
+#
+# chezmoi modify_ script: stdin = current target, stdout = new content. On empty
+# stdin jq prints nothing, so this never creates a keymap holding only these
+# keys; .chezmoiignore also skips ~/.config/herdr-app until Herdr has run.
+
+set -eu
+
+jq --indent 2 '.global += {
+  "alt-h": "tab.prev",
+  "alt-l": "tab.next",
+  "alt-j": "space.next",
+  "alt-k": "space.prev",
+  "alt-t": "tab.new",
+  "alt-r": "tab.rename",
+  "alt-f": "mod.open:projects"
+}'

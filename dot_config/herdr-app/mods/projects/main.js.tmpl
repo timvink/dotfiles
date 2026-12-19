@@ -1,0 +1,175 @@
+// Alt+f (keys.json): projects, Herdr's twin of tmux-sessionizer
+// (~/.local/bin/tmux-sessionizer). Open spaces come first, then each project
+// under ~/workspace (and the chezmoi source) that no space has open. Typing
+// narrows both, fzf-style, and spaces stay above projects. Enter switches to a
+// space, or opens the project as a new space: the agent in tab 1 (shown) and a
+// shell in tab 2. Alt+n, or the last row, makes ~/workspace/<typed name> and
+// opens it. Esc leaves.
+
+import { View, div, svg } from "gpui-kit";
+import { v_flex, h_flex, InputState, Input, ScrollHandle } from "gpui-base";
+import { spaces, run, exec, home, theme, props, closeOverlay } from "herdr";
+import * as fs from "fs/promises";
+
+// Tab 1's agent: a function or alias from my shell (dot_bash_aliases.tmpl).
+// Herdr runs argv in the interactive shell, which stays open after it exits.
+const AGENT = "{{ if eq (dig "codingAgent" "claude" .) "codex" }}co{{ else }}cc{{ end }}";
+const ROW = 32;
+
+const nameOf = (dir) => dir.slice(dir.lastIndexOf("/") + 1);
+const plain = (name) => name && !name.includes("/") && name !== "." && name !== "..";
+
+// fzf-style: null unless q's letters appear in s in order; higher for runs of
+// consecutive letters and for word starts, then for shorter names.
+function score(q, s) {
+  s = s.toLowerCase();
+  let at = 0, total = 0, streak = 0;
+  for (const ch of q) {
+    const i = s.indexOf(ch, at);
+    if (i < 0) return null;
+    streak = i === at ? streak + 1 : 0;
+    total += 1 + 2 * streak + (i === 0 || " -_./".includes(s[i - 1]) ? 3 : 0);
+    at = i + 1;
+  }
+  return total - s.length / 1000;
+}
+
+async function projectDirs() {
+  const root = `${home()}/workspace`;
+  const dirs = [];
+  try {
+    for (const e of await fs.readdir(root, { withFileTypes: true }))
+      if (e.isDirectory() && !e.name.startsWith(".")) dirs.push(`${root}/${e.name}`);
+  } catch {}
+  dirs.sort((a, b) => a.localeCompare(b));
+  const dotfiles = `${home()}/.local/share/chezmoi`;
+  if (await fs.exists(dotfiles)) dirs.push(dotfiles);
+  return dirs;
+}
+
+// The local space that has dir open: by folder, else by name (a space nobody
+// named is called after its first terminal's repo or folder).
+function openSpace(dir) {
+  const local = spaces().filter((s) => !s.machine);
+  return local.find((s) => s.folder === dir) ?? local.find((s) => s.name === nameOf(dir));
+}
+
+// tmux-sessionizer's open_project: switch if a space has dir open, else a new
+// space there with the agent in tab 1 (shown) and a shell in tab 2.
+function open(dir) {
+  const s = openSpace(dir);
+  if (s) return run("space.select", { id: s.id });
+  const before = new Set(spaces().map((x) => x.id));
+  run("space.new", { folder: dir, argv: [AGENT], machine: "" });
+  const made = spaces().find((x) => !before.has(x.id));
+  if (made) run("tab.new", { space: made.id, folder: dir, focus: false });
+}
+
+export default class Projects extends View {
+  init(_props, cx) {
+    this.query = "";
+    this.at = 0;
+    this.dirs = [];
+    this.list = ScrollHandle.new();
+    this.handle = cx.focus_handle();
+    this.input = InputState.new({ placeholder: "Switch to a space or open a project…" });
+    this.input.on("change", (_e, cx) => {
+      this.query = this.input.value().trim();
+      this.at = 0;
+      cx.notify();
+    });
+    this.input.on("submit", (_e, cx) => this.go(this.rows()[this.at], cx));
+    this.input.focus();
+    cx.timer.after(600, () => this.input.focus());
+    cx.spawn(async (cx) => {
+      this.dirs = await projectDirs();
+      cx.notify();
+    });
+  }
+
+  rows() {
+    const q = this.query.toLowerCase();
+    const rank = (items, name) =>
+      q ? items.map((x) => [x, score(q, name(x))]).filter(([, n]) => n !== null).sort((a, b) => b[1] - a[1]).map(([x]) => x) : items;
+    const out = [
+      ...rank(spaces(), (s) => s.name).map((s) => ({ kind: "space", s })),
+      ...rank(this.dirs.filter((d) => !openSpace(d)), nameOf).map((dir) => ({ kind: "dir", dir })),
+    ];
+    if (plain(this.query)) out.push({ kind: "new", name: this.query });
+    return out;
+  }
+
+  go(r, cx) {
+    if (!r) return;
+    if (r.kind !== "new") {
+      closeOverlay(props().overlay);
+      return r.kind === "space" ? run("space.select", { id: r.s.id }) : open(r.dir);
+    }
+    const dir = `${home()}/workspace/${r.name}`;
+    cx.spawn(async () => {
+      await exec("mkdir", ["-p", dir]);
+      closeOverlay(props().overlay);
+      open(dir);
+    });
+  }
+
+  glyph(t, st) {
+    if (st === "working") return svg("mods/workspace-chrome/spinner.svg").size(12).flex_none().text_color(t.working).spin(900);
+    return div().w(12).flex_none().text_color(t[st] ?? t.dim).child(st === "idle" ? "○" : st ? "●" : "·");
+  }
+
+  render() {
+    const t = theme();
+    const rows = this.rows();
+    this.at = Math.min(this.at, Math.max(0, rows.length - 1));
+
+    const row = (r, i) => {
+      const el = h_flex().id(`pj-${i}`).flex_none().mx(4).px(10).h(ROW).rounded(7).gap(10).items_center().cursor_pointer()
+        .when(i === this.at, (el) => el.bg(t.hover))
+        .hover((s) => s.bg(t.hover))
+        .on_click((_e, cx) => this.go(r, cx));
+      if (r.kind === "space")
+        return el
+          .child(this.glyph(t, r.s.status))
+          .child(div().flex_1().truncate().text_color(t.foreground).when(r.s.active, (d) => d.font_semibold()).child(r.s.name))
+          .child(div().text_size(11).text_color(t.dim).child(r.s.machine ?? r.s.branch ?? ""));
+      if (r.kind === "dir")
+        return el
+          .child(svg("mods/files/folder.svg").size(12).flex_none().text_color(t.dim))
+          .child(div().flex_1().truncate().text_color(t.muted).child(nameOf(r.dir)));
+      return el
+        .child(div().w(12).flex_none().text_color(t.muted).child("+"))
+        .child(div().flex_1().truncate().text_color(t.muted).child(`new project ~/workspace/${r.name}`))
+        .child(div().text_size(11).text_color(t.dim).child("alt-n"));
+    };
+
+    return v_flex()
+      .id("projects")
+      .track_focus(this.handle)
+      .w_full()
+      .min_h(0)
+      .p(18)
+      .gap(10)
+      .bg(t.popover)
+      .text_size(13)
+      .on_key_down((e, cx) => {
+        const k = e.keystroke;
+        if (k === "escape") return closeOverlay(props().overlay);
+        if (k === "alt-n") this.go(rows.find((r) => r.kind === "new"), cx);
+        else if (!rows.length) return;
+        else if (["down", "ctrl-n", "ctrl-j"].includes(k)) this.at = (this.at + 1) % rows.length;
+        else if (["up", "ctrl-p", "ctrl-k"].includes(k)) this.at = (this.at + rows.length - 1) % rows.length;
+        else return;
+        this.list.scroll_to_item(this.at);
+        cx.stop_propagation();
+        cx.notify();
+      })
+      .child(h_flex().items_center().child(div().flex_1().text_size(15).font_semibold().text_color(t.foreground).child("Projects")).child(div().text_size(11).text_color(t.dim).child("↵ open   alt-n new project   esc close")))
+      .child(
+        h_flex().h(36).flex_none().px(10).gap(8).items_center().rounded(9).border_1().border_color(t.accent).bg(t.background)
+          .child(svg("mods/workspace-chrome/search.svg").size(15).text_color(t.dim))
+          .child(Input.new(this.input).flex_1().h_full().text_size(12.8).text_color(t.foreground)),
+      )
+      .child(v_flex().id("pj-list").h(Math.min(11 * ROW, rows.length * ROW)).min_h(0).mb(6).overflow_y_scrollbar().track_scroll(this.list).children(rows.map(row)));
+  }
+}
