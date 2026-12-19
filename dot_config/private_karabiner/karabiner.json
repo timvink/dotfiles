@@ -520,7 +520,7 @@
                         ]
                     },
                     {
-                        "description": "Hyper + D to open Rex (repeat to cycle windows)",
+                        "description": "Hyper + D to open Herdr (repeat to cycle windows)",
                         "manipulators": [
                             {
                                 "type": "basic",
@@ -538,7 +538,7 @@
                                 },
                                 "conditions": [
                                     { "type": "variable_if", "name": "hyper_app", "value": "d" },
-                                    { "type": "frontmost_application_if", "bundle_identifiers": ["com.superlogical.rex"] }
+                                    { "type": "frontmost_application_if", "bundle_identifiers": ["dev.herdr.app"] }
                                 ]
                             },
                             {
@@ -546,7 +546,7 @@
                                 "from": { "key_code": "d", "modifiers": { "mandatory": ["command", "control", "option", "shift"] } },
                                 "to": [
                                     { "set_variable": { "name": "hyper_app", "value": "d" } },
-                                    { "software_function": { "open_application": { "bundle_identifier": "com.superlogical.rex" } } }
+                                    { "software_function": { "open_application": { "bundle_identifier": "dev.herdr.app" } } }
                                 ],
                                 "to_delayed_action": {
                                     "to_if_invoked": [

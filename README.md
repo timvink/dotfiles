@@ -25,7 +25,7 @@ left-hand so the right hand stays free for the mouse. Mnemonics:
 |-----|-----|----------|
 | `A` | Spotify | "Audio" |
 | `S` | Element | "Social" |
-| `D` | Rex | "Dev" |
+| `D` | Herdr | "Dev" |
 | `F` | Firefox | Firefox |
 | `W` | Signal ⇄ WhatsApp | "Whisper" / WhatsApp (toggles between the two, Signal first) |
 | `E` | Finder | "Explorer" |
