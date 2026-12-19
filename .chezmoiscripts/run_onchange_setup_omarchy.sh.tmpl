@@ -117,10 +117,14 @@ if [ "$(omarchy default browser)" != "firefox" ]; then
     [ "$(omarchy default browser)" = "firefox" ]
 fi
 
-# Show hidden files by default: in Nautilus (Omarchy's file manager) and in the
+# Show hidden files by default: in Nautilus, where it's installed, and in the
 # GTK 3/4 file pickers apps open. Ctrl+H still toggles; Nautilus saves the
-# toggle back to its key, so a re-apply resets it to shown.
-gsettings set org.gnome.nautilus.preferences show-hidden-files true
+# toggle back to its key, so a re-apply resets it to shown. Without Nautilus
+# its schema is missing and gsettings fails (the Legion's file manager is
+# Folio, which has no such setting).
+if gsettings list-schemas | grep -qx org.gnome.nautilus.preferences; then
+    gsettings set org.gnome.nautilus.preferences show-hidden-files true
+fi
 gsettings set org.gtk.gtk4.Settings.FileChooser show-hidden true
 gsettings set org.gtk.Settings.FileChooser show-hidden true
 
