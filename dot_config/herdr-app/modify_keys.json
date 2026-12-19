@@ -13,6 +13,9 @@
 #   alt-t           new tab (starts in the focused terminal's folder)
 #   alt-r           rename the tab (Herdr asks for the name)
 #   alt-f           projects: switch to a space or open a project (mods/projects)
+#   alt-n           in projects: new project ~/workspace/<typed name>. A key
+#                   binding rather than the mod's own key handler, because
+#                   Option+N in the popup's text field would start a ˜ accent.
 # `global` wins over the programs in the terminal, as tmux's root bindings do,
 # so these keys don't reach nvim, Claude Code or a tmux running inside Herdr.
 #
@@ -30,4 +33,6 @@ jq --indent 2 '.global += {
   "alt-t": "tab.new",
   "alt-r": "tab.rename",
   "alt-f": "mod.open:projects"
+} | .["mod:projects"] += {
+  "alt-n": "projects.new"
 }'
