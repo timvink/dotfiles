@@ -6,16 +6,24 @@
 // shell in tab 2. Alt+n (keys.json's mod:projects section), or a click on the
 // last row, makes ~/workspace/<typed name> and opens it; Enter never does, so a
 // typo can't make a project. Esc leaves.
+//
+// A machine that sleeps when idle (the Legion) shows a "wake" row while Herdr
+// can't reach it: Enter wakes it and reconnects, then its spaces join the
+// list. The popup stays open meanwhile; Esc stops waiting.
 
 import { View, div, svg } from "gpui-kit";
 import { v_flex, h_flex, InputState, Input, ScrollHandle } from "gpui-base";
-import { spaces, run, exec, home, theme, props, closeOverlay, notify, nextCommand } from "herdr";
+import { spaces, machines, run, exec, home, theme, props, closeOverlay, notify, nextCommand } from "herdr";
 import * as fs from "fs/promises";
 
 // Tab 1's agent: a function or alias from my shell (dot_bash_aliases.tmpl).
 // Herdr runs argv in the interactive shell, which stays open after it exits.
 const AGENT = "{{ if eq (dig "codingAgent" "claude" .) "codex" }}co{{ else }}cc{{ end }}";
 const ROW = 32;
+
+// How to wake each machine that sleeps; hc can't, so this runs first. The
+// homelab sends the Wake-on-LAN packet and waits until sshd answers.
+const WAKE = { legion: ["ssh", ["-n", "homelab", "wake-legion"]] };
 
 const nameOf = (dir) => dir.slice(dir.lastIndexOf("/") + 1);
 const plain = (name) => name && !name.includes("/") && name !== "." && name !== "..";
@@ -100,8 +108,10 @@ export default class Projects extends View {
     const q = this.query.toLowerCase();
     const rank = (items, name) =>
       q ? items.map((x) => [x, score(q, name(x))]).filter(([, n]) => n !== null).sort((a, b) => b[1] - a[1]).map(([x]) => x) : items;
+    const asleep = machines().filter((m) => WAKE[m.name] && m.layout === "unavailable").map((m) => m.name);
     return [
       ...rank(spaces(), (s) => s.name).map((s) => ({ kind: "space", s })),
+      ...rank(asleep, (m) => `wake ${m}`).map((name) => ({ kind: "wake", name })),
       ...rank(this.dirs.filter((d) => !openSpace(d)), nameOf).map((dir) => ({ kind: "dir", dir })),
     ];
   }
@@ -111,6 +121,31 @@ export default class Projects extends View {
     if (r.kind === "space") {
       closeOverlay(props().overlay);
       return run("space.select", { id: r.s.id });
+    }
+    if (r.kind === "wake") {
+      if (this.waking) return;
+      this.waking = r.name;
+      cx.notify();
+      cx.spawn(async (cx) => {
+        try {
+          const [cmd, args] = WAKE[r.name];
+          const woke = await exec(cmd, args, { timeout: 180000 });
+          if (woke.code !== 0) throw new Error(woke.stderr.trim() || woke.stdout.trim());
+          // Reconnect now rather than at hc's next retry: the API's
+          // machine.connect (`hc machine login` does it too, but wants a terminal).
+          const req = JSON.stringify({ jsonrpc: "2.0", id: 1, method: "machine.connect", params: { machine: r.name } });
+          const dial = await exec("sh", ["-c", 'printf "%s\\n" "$1" | "$HOME/.local/bin/herdr-core" connect', "sh", req], { timeout: 30000 });
+          const line = JSON.parse(dial.stdout.split("\n")[0] || "{}");
+          const state = line.result?.state;
+          if (state !== "connected") throw new Error(line.error?.message ?? `it woke, but hc says ${state ?? "nothing"}`);
+        } catch (e) {
+          notify({ title: `Can't wake ${r.name}`, body: String(e?.message ?? e), level: "error" });
+        } finally {
+          this.waking = null;
+          cx.notify();
+        }
+      });
+      return;
     }
     // The popup stays until open() is done: closing it cancels this task.
     const dir = r.kind === "dir" ? r.dir : `${home()}/workspace/${r.name}`;
@@ -149,6 +184,11 @@ export default class Projects extends View {
         return el
           .child(svg("mods/files/folder.svg").size(12).flex_none().text_color(t.dim))
           .child(div().flex_1().truncate().text_color(t.muted).child(nameOf(r.dir)));
+      if (r.kind === "wake")
+        return el
+          .child(this.glyph(t, this.waking === r.name ? "working" : null))
+          .child(div().flex_1().truncate().text_color(t.muted).child(this.waking === r.name ? `waking ${r.name}…` : `wake ${r.name}`))
+          .child(div().text_size(11).text_color(t.dim).child("asleep"));
       return el
         .child(div().w(12).flex_none().text_color(t.muted).child("+"))
         .child(div().flex_1().truncate().text_color(t.muted).child(`new project ~/workspace/${r.name}`))

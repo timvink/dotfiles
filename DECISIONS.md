@@ -127,7 +127,9 @@ Ported:
   wakeup), suspend after 30 min without input, ssh, tmux output, a running agent
   or load (legion-autosuspend.timer; journalctl -t legion-autosuspend). The
   homelab wakes it: `ssh homelab wake-legion`; the Mac's `legion` command
-  does that when needed. Suspend, not shutdown: a laptop can't be powered on
+  does that when needed. It is a Herdr machine on the Mac; an agent working in
+  a Herdr terminal here counts as activity, and the Mac's alt+f picker offers
+  to wake it while it sleeps (hc reconnects but can't wake it). Suspend, not shutdown: a laptop can't be powered on
   remotely, and the JetKVM runs off its USB, so it's dark while it sleeps.
 - Immich ML for the homelab (this laptop only): the homelab's Immich sends
   face detection, smart search and OCR to an immich-machine-learning CUDA

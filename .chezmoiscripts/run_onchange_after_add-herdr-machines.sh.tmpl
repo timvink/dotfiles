@@ -1,17 +1,22 @@
 {{- /*
-  Adds the homelab as a Herdr machine, so Herdr spaces can live there; its
-  herdr-core comes from run_onchange_setup_private_packages_linux.sh.tmpl.
-  hc keeps its machine list as state (~/.local/state/herdr-core/default/
-  machines.json, with each remote core's identity), so this goes through
-  `hc machine add` rather than a managed file.
+  Adds my other machines to Herdr, so Herdr spaces can live there: the
+  homelab on every private desktop, and on the Mac the Legion. herdr-core
+  comes from run_onchange_setup_private_packages_linux.sh.tmpl on the homelab;
+  `--install` copies it to the Legion. hc keeps its machine list as state
+  (~/.local/state/herdr-core/default/machines.json, with each remote core's
+  identity), so this goes through `hc machine add` rather than a managed file.
 
   Private desktops only (the homelab has includeDesktop off, so it never adds
-  itself), and only once herdr-core exists: the app installs it at first
-  launch, after the first apply. The stat gate changes this script's content
-  then, so it runs on the next apply. It runs once: a machine I remove in
-  Herdr stays removed. hc records nothing when it can't log in, so an
-  unreachable homelab fails the script (and stops the apply there) until an
-  apply finds it reachable.
+  itself; the Legion is added from the Mac only, not by itself), and only once
+  herdr-core exists: the app installs it at first launch, after the first
+  apply. The stat gate changes this script's content then, so it runs on the
+  next apply. It runs once: a machine I remove in Herdr stays removed. hc
+  records nothing when it can't log in, so an unreachable machine fails the
+  script (and stops the apply there) until an apply finds it reachable.
+
+  The Legion suspends when idle and hc can't wake it, so it is woken first
+  (`wake-legion` on the homelab, as the `legion` command does). Once added, hc
+  reconnects to it by itself after it wakes; the alt+f picker offers the wake.
 */ -}}
 {{ if and (dig "includePrivate" false .) (dig "includeDesktop" false .) (stat (joinPath .chezmoi.homeDir ".local/bin/herdr-core")) -}}
 #!/bin/sh
@@ -20,12 +25,25 @@ hc="$HOME/.local/bin/herdr-core"
 # Fails closed: if hc or jq errors, set -e stops here instead of adding a
 # duplicate (hc would name it homelab-2).
 machines=$("$hc" machine ls --json)
-added=$(printf '%s' "$machines" | jq '[.machines[] | select(.target == "homelab")] | length')
-[ "$added" -eq 0 ] || exit 0
-# --install: if the homelab's core is missing or too old, copy this one there
+
+added() {
+    [ "$(printf '%s' "$machines" | jq --arg t "$1" '[.machines[] | select(.target == $t)] | length')" -gt 0 ]
+}
+
+# --install: if the machine's core is missing or too old, copy this one there
 # instead of asking, as hc does in a terminal.
-if ! "$hc" machine add homelab --install --json </dev/null; then
-    echo "Herdr: can't add the homelab. Check that \`ssh homelab\` logs in without a prompt, then apply again." >&2
-    exit 1
+add() {
+    if ! "$hc" machine add "$1" --install --json </dev/null; then
+        echo "Herdr: can't add $1. Check that \`ssh $1\` logs in without a prompt, then apply again." >&2
+        exit 1
+    fi
+}
+
+added homelab || add homelab
+{{- if eq .chezmoi.os "darwin" }}
+if ! added legion; then
+    ssh -n homelab wake-legion >&2
+    add legion
 fi
+{{- end }}
 {{ end -}}
