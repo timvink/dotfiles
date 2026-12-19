@@ -229,15 +229,20 @@ remove-devbox-browser-cruft_linux.sh
 !.config
 !.config/tmux
 !.config/tmux/tmux.conf
-# Herdr: the tmux keys merged into its keymap, and the alt+f projects picker.
-# Not settings.json: its one setting is macOS-only. Gated like the ignore line
-# above, because these excludes would otherwise win over it.
+# Herdr: the tmux keys merged into its keymap, the alt+f projects picker and
+# the tabs-below layout. Not settings.json: its one setting is macOS-only.
+# Gated like the ignore line above, because these excludes would otherwise win
+# over it.
 {{ if stat (joinPath .chezmoi.homeDir ".config/herdr-app/keys.json") }}
 !.config/herdr-app
 !.config/herdr-app/keys.json
+!.config/herdr-app/layouts
+!.config/herdr-app/layouts/tabs-below.json
 !.config/herdr-app/mods
 !.config/herdr-app/mods/projects
 !.config/herdr-app/mods/projects/**
+!.config/herdr-app/mods/sheet-tabs-below
+!.config/herdr-app/mods/sheet-tabs-below/**
 {{ end }}
 # Herdr: adds the homelab as a machine (the script gates itself to private
 # desktops with herdr-core).

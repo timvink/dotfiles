@@ -52,7 +52,8 @@ Ported:
   community-built AUR packages). It updates itself afterwards. Its keymap
   gets the tmux Alt keys merged in and Alt+f opens the projects picker
   (once Herdr has run and written its own keys.json). The homelab is added
-  as a Herdr machine once herdr-core is installed, as on the Mac.
+  as a Herdr machine once herdr-core is installed, as on the Mac. The
+  tabs-below layout comes along; pick it in Settings > Look, as on the Mac.
 - Docker: Omarchy's (base package, socket-activated). Sudoless via the docker
   group, which is root-equivalent; accepted on my own laptop. No Podman.
   Published ports bind to 127.0.0.1 by default (daemon.json `ip`), since

@@ -1,0 +1,33 @@
+#!/bin/sh
+# Herdr's default layout (main) with the tab bar below the terminals, not
+# above, drawn by mods/sheet-tabs-below. Herdr rewrites layouts/main.json on
+# every start, so this is rebuilt from it on each apply and follows Herdr's
+# changes to it. Its 8 px margin under the terminals moves to the top, where
+# it keeps them off the window edge and gives a strip to drag the window by.
+# If main.json no longer has the blocks this moves, the last generated layout
+# stays and a warning says so.
+#
+# Selecting it is per machine (ctrl-shift-l, or Settings > Look): Herdr keeps
+# the active layout in shared.json, which it rewrites while it runs.
+
+set -eu
+
+main="$HOME/.config/herdr-app/layouts/main.json"
+[ -f "$main" ] || { cat; exit 0; }
+
+if ! out=$(jq --indent 2 '
+  if [.. | objects | select(.id? == "work") | .children | map(.id)] != [["tabs", "work-body", "work-bottom"]]
+     or ([.. | objects | select(.id? == "tabs" and .content.mod? == "sheet-tabs")] | length) != 1
+  then error("work column is not tabs, work-body, work-bottom") else . end
+  | .title = "Herdr, tabs below"
+  | del(.preview)
+  | (.. | objects | select(.id? == "work") | .children) |= (
+      (map({key: .id, value: .}) | from_entries) as $c
+      | [($c["work-bottom"] | .window_drag = true), $c["work-body"],
+         ($c.tabs | .content.mod = "sheet-tabs-below")])
+' "$main"); then
+  echo "herdr tabs-below: Herdr's main layout changed; keeping the last one" >&2
+  cat
+  exit 0
+fi
+printf '%s\n' "$out"
