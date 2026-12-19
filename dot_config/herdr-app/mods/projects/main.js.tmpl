@@ -199,8 +199,8 @@ export default class Projects extends View {
       try {
         await this.awake(m, cx);
       } catch (e) {
-        closeOverlay(props().overlay);
-        return notify({ title: `Can't wake ${m}`, body: String(e?.message ?? e), level: "error" });
+        notify({ title: `Can't wake ${m}`, body: String(e?.message ?? e), level: "error" });
+        return closeOverlay(props().overlay);
       }
       try {
         if (r.kind === "dir") return await open(r.d.path, m);
