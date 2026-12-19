@@ -13,13 +13,14 @@
 // a project. It goes to the current space's machine; Tab and Shift+Tab move it
 // to the next or previous machine, shown on that row.
 //
-// A machine that sleeps when idle (the Legion) shows a "wake" row while Herdr
-// can't reach it: Enter wakes it and reconnects, then its spaces and projects
-// join the list. The popup stays open meanwhile; Esc stops waiting.
+// A machine Herdr can't reach (the Legion asleep) keeps its projects here,
+// remembered from the last time it answered, marked asleep. Opening one, or
+// alt-n there, first runs ~/.local/bin/herdr-wake, which wakes and reconnects
+// it; the popup stays open meanwhile, and Esc stops waiting.
 
 import { View, div, svg } from "gpui-kit";
 import { v_flex, h_flex, InputState, Input, ScrollHandle } from "gpui-base";
-import { spaces, panes, machines, run, exec, hc, theme, props, closeOverlay, notify, nextCommand } from "herdr";
+import { spaces, panes, machines, run, exec, theme, props, closeOverlay, notify, nextCommand } from "herdr";
 
 // Tab 1's agent: a function or alias from my shell (dot_bash_aliases.tmpl).
 // Herdr runs argv in the interactive shell, which stays open after it exits.
@@ -42,14 +43,12 @@ const LIST = `for e; do
   esac
 done`;
 
-// How to wake each machine that sleeps; hc can't, so this runs first. The
-// homelab sends the Wake-on-LAN packet and waits until sshd answers.
-const WAKE = { legion: ["ssh", ["-n", "homelab", "wake-legion"]] };
-
 const nameOf = (dir) => dir.slice(dir.lastIndexOf("/") + 1);
 const plain = (name) => name && !name.includes("/") && name !== "." && name !== "..";
 const on = (machine) => (machine ? { on: machine } : {});
 const label = (machine) => machine ?? "this computer";
+const layoutOf = (machine) => machines().find((m) => m.name === machine)?.layout;
+const asleep = (machine) => Boolean(machine) && layoutOf(machine) === "unavailable";
 
 // fzf-style: null unless q's letters appear in s in order; higher for runs of
 // consecutive letters and for word starts, then for shorter names.
@@ -125,32 +124,41 @@ export default class Projects extends View {
     const here = spaces().find((s) => s.active)?.machine ?? null;
     this.target = this.targets().includes(here) ? here : null;
     for (const m of this.targets()) this.load(m, cx);
-    // hc's own view of its machines: one that isn't connected may be asleep.
-    this.asleep = [];
-    cx.spawn(async (cx) => {
-      try {
-        const { machines } = JSON.parse((await hc(["machine", "ls", "--json"])).stdout);
-        this.asleep = machines.filter((m) => WAKE[m.name] && m.state !== "connected").map((m) => m.name);
-        cx.notify();
-      } catch {}
-    });
     cx.spawn(async (cx) => {
       for (;;) if ((await nextCommand()) === "new") this.go(this.newRow(), cx);
     });
   }
 
-  // This computer, then every machine whose layout Herdr has.
+  // This computer, then every machine Herdr has or can't reach now.
   targets() {
-    return [null, ...machines().filter((m) => m.name && m.layout === "ready").map((m) => m.name)];
+    return [null, ...machines().filter((m) => m.name && m.layout !== "loading").map((m) => m.name)];
   }
 
+  // The last list at once, then a fresh one unless the machine is asleep.
   load(machine, cx) {
+    const key = `dirs:${machine ?? ""}`;
+    try { this.dirs[machine ?? ""] = JSON.parse(localStorage.getItem(key) ?? "[]"); } catch {}
+    if (asleep(machine)) return;
     cx.spawn(async (cx) => {
       try {
-        this.dirs[machine ?? ""] = await projectDirs(machine);
+        const dirs = await projectDirs(machine);
+        this.dirs[machine ?? ""] = dirs;
+        localStorage.setItem(key, JSON.stringify(dirs));
       } catch {}
       cx.notify();
     });
+  }
+
+  // Wakes machine if Herdr can't reach it, and waits until Herdr has its
+  // spaces again: space.new fails until then.
+  async awake(machine, cx) {
+    if (!asleep(machine)) return;
+    this.waking = machine;
+    cx.notify();
+    const r = await exec("sh", ["-c", '"$HOME/.local/bin/herdr-wake" "$1"', "sh", machine], { timeout: 180000 });
+    if (r.code !== 0) throw new Error(r.stderr.trim().split("\n").pop() || `herdr-wake exited with ${r.code}`);
+    for (let i = 0; i < 60 && layoutOf(machine) !== "ready"; i++) await new Promise((done) => cx.timer.after(500, done));
+    if (layoutOf(machine) !== "ready") throw new Error(`${machine} woke, but Herdr doesn't have its spaces yet`);
   }
 
   newRow() {
@@ -169,7 +177,6 @@ export default class Projects extends View {
       q ? items.map((x) => [x, score(q, name(x))]).filter(([, n]) => n !== null).sort((a, b) => b[1] - a[1]).map(([x]) => x) : items;
     return [
       ...rank(sp, (s) => s.name).map((s) => ({ kind: "space", s })),
-      ...rank(this.asleep, (m) => `wake ${m}`).map((name) => ({ kind: "wake", name })),
       ...rank(dirs, (d) => nameOf(d.path)).map((d) => ({ kind: "dir", d })),
     ];
   }
@@ -185,38 +192,18 @@ export default class Projects extends View {
       closeOverlay(props().overlay);
       return run("space.select", { id: r.s.id });
     }
-    if (r.kind === "wake") {
-      if (this.waking) return;
-      this.waking = r.name;
-      cx.notify();
-      cx.spawn(async (cx) => {
-        try {
-          const [cmd, args] = WAKE[r.name];
-          const woke = await exec(cmd, args, { timeout: 180000 });
-          if (woke.code !== 0) throw new Error(woke.stderr.trim() || woke.stdout.trim());
-          // Reconnect now rather than at hc's next retry: the API's
-          // machine.connect (`hc machine login` does it too, but wants a terminal).
-          const req = JSON.stringify({ jsonrpc: "2.0", id: 1, method: "machine.connect", params: { machine: r.name } });
-          const dial = await exec("sh", ["-c", 'printf "%s\\n" "$1" | "$HOME/.local/bin/herdr-core" connect', "sh", req], { timeout: 30000 });
-          const line = JSON.parse(dial.stdout.split("\n")[0] || "{}");
-          const state = line.result?.state;
-          if (state !== "connected") throw new Error(line.error?.message ?? `it woke, but hc says ${state ?? "nothing"}`);
-          this.asleep = this.asleep.filter((m) => m !== r.name);
-          this.load(r.name, cx);
-        } catch (e) {
-          notify({ title: `Can't wake ${r.name}`, body: String(e?.message ?? e), level: "error" });
-        } finally {
-          this.waking = null;
-          cx.notify();
-        }
-      });
-      return;
-    }
+    if (this.waking) return;
     // The popup stays until open() is done: closing it cancels this task.
-    cx.spawn(async () => {
+    cx.spawn(async (cx) => {
+      const m = r.kind === "dir" ? r.d.machine : this.target;
       try {
-        if (r.kind === "dir") return await open(r.d.path, r.d.machine);
-        const m = this.target;
+        await this.awake(m, cx);
+      } catch (e) {
+        closeOverlay(props().overlay);
+        return notify({ title: `Can't wake ${m}`, body: String(e?.message ?? e), level: "error" });
+      }
+      try {
+        if (r.kind === "dir") return await open(r.d.path, m);
         const made = await exec("sh", ["-c", 'mkdir -p "$HOME/workspace/$1" && cd "$HOME/workspace/$1" && pwd', "sh", r.name], on(m));
         if (made.code !== 0) return notify({ title: `Can't make ${r.name} on ${label(m)}`, body: made.stderr.trim(), level: "error" });
         await open(made.stdout.trim(), m);
@@ -230,12 +217,14 @@ export default class Projects extends View {
   where(t, machine) {
     return h_flex().w(116).flex_none().gap(6).items_center().text_size(11).text_color(machine ? t.foreground : t.muted)
       .child(svg(`mods/workspace-chrome/${machine ? "server" : "monitor"}.svg`).size(12).flex_none().text_color(t.dim))
-      .child(div().truncate().child(machine ?? "This computer"));
+      .child(div().truncate().child(machine ?? "This computer"))
+      .when(asleep(machine), (el) => el.child(div().flex_none().text_color(t.dim).child("asleep")));
   }
 
   enter(r, multi) {
+    if (this.waking) return `waking ${this.waking}…`;
     if (r?.kind === "space") return "↵ switch";
-    if (r?.kind === "wake") return "↵ wake";
+    if (r && asleep(r.d.machine)) return `↵ wake ${r.d.machine} and open`;
     return multi && r ? `↵ open on ${label(r.d.machine)}` : "↵ open";
   }
 
@@ -249,7 +238,7 @@ export default class Projects extends View {
     const rows = this.rows();
     const fresh = this.newRow();
     this.at = Math.min(this.at, Math.max(0, rows.length - 1));
-    const multi = this.targets().length > 1 || this.asleep.length > 0;
+    const multi = this.targets().length > 1;
     const at = (el, machine) => el.when(multi, (el) => el.child(this.where(t, machine)));
 
     const row = (r, i) => {
@@ -266,11 +255,6 @@ export default class Projects extends View {
         return at(el
           .child(svg("mods/files/folder.svg").size(12).flex_none().text_color(t.dim))
           .child(div().flex_1().truncate().text_color(t.muted).child(nameOf(r.d.path))), r.d.machine);
-      if (r.kind === "wake")
-        return at(el
-          .child(this.glyph(t, this.waking === r.name ? "working" : null))
-          .child(div().flex_1().truncate().text_color(t.muted).child(this.waking === r.name ? `waking ${r.name}…` : `wake ${r.name}`))
-          .child(div().text_size(11).text_color(t.dim).child("asleep")), r.name);
       return at(el
         .child(div().w(12).flex_none().text_color(t.muted).child("+"))
         .child(div().flex_1().truncate().text_color(t.muted).child(`new project ~/workspace/${r.name}`))

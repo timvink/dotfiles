@@ -1,0 +1,21 @@
+#!/bin/sh
+# herdr-wake <machine>: bring back a machine Herdr can't reach. Herdr's
+# "Wake legion?" dialog (mods/wake) runs it, from the sidebar's Wake too, and
+# so does its alt+f finder before it opens a project there. A machine that
+# sleeps when idle is woken first: the Legion by the homelab's Wake-on-LAN
+# (wake-legion waits until sshd answers). Then hc reconnects now rather than
+# at its next retry, through its API's machine.connect (`hc machine login`
+# does that too, but wants a terminal). Exits 0 once hc says connected, else
+# says why on stderr.
+set -eu
+m=${1:?usage: herdr-wake <machine>}
+
+case $m in
+  legion) ssh -n homelab wake-legion >&2 ;;
+esac
+
+req=$(printf '{"jsonrpc":"2.0","id":1,"method":"machine.connect","params":{"machine":"%s"}}' "$m")
+out=$(printf '%s\n' "$req" | "$HOME/.local/bin/herdr-core" connect | head -n 1)
+case $out in *'"state":"connected"'*) exit 0 ;; esac
+printf 'hc: %s\n' "${out:-no answer}" >&2
+exit 1

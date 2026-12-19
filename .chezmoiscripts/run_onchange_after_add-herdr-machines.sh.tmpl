@@ -16,7 +16,7 @@
 
   The Legion suspends when idle and hc can't wake it, so it is woken first
   (`wake-legion` on the homelab, as the `legion` command does). Once added, hc
-  reconnects to it by itself after it wakes; the alt+f picker offers the wake.
+  reconnects to it by itself after it wakes; Herdr offers the wake (mods/wake).
 */ -}}
 {{ if and (dig "includePrivate" false .) (dig "includeDesktop" false .) (stat (joinPath .chezmoi.homeDir ".local/bin/herdr-core")) -}}
 #!/bin/sh
