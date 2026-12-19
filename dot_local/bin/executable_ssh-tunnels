@@ -17,8 +17,8 @@
 #
 # -D binds here, so ExitOnForwardFailure makes a connection without it fail and
 # retry. -R binds on the box, which keeps a connection that died unnoticed (this Mac
-# slept or changed networks), and its 2489, until TCP keepalive notices: about 2
-# minutes on the Legion, up to 2 hours on the homelab (kernel default).
+# slept or changed networks), and its 2489, for about 2 minutes: TCP keepalive on
+# the Legion, sshd's ClientAliveInterval on the homelab (timvink-homelab's setup).
 # Failing the whole tunnel for that would take SOCKS down too, so -R is added to the
 # live connection afterwards and retried until the box lets go. Until then xdg-open
 # prints the URL instead of opening it.
