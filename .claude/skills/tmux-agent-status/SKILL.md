@@ -277,7 +277,7 @@ sleep once the last one finishes. Closing the lid is a forced sleep, so the
 idle sleep — doesn't survive it; the only knob that does is pmset's undocumented
 `disablesleep`, which needs root. Three moving parts:
 
-- `run_onchange_setup-agent-sleep-guard_darwin.sh.tmpl` installs the root half:
+- `run_onchange_after_setup-agent-sleep-guard_darwin.sh.tmpl` installs the root half:
   `/etc/sudoers.d/agent-sleep-guard` (NOPASSWD for exactly
   `pmset -a disablesleep 0|1`, nothing more) and a boot-reset LaunchDaemon.
 - `com.timvink.agent-sleep-guard` LaunchAgent ticks the guard every 30s. It

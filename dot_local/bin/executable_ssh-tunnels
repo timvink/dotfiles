@@ -17,7 +17,8 @@
 #
 # -D binds here, so ExitOnForwardFailure makes a connection without it fail and
 # retry. -R binds on the box, which keeps a connection that died unnoticed (this Mac
-# slept or changed networks), and its 2489, until TCP gives up: often many minutes.
+# slept or changed networks), and its 2489, until TCP keepalive notices: about 2
+# minutes on the Legion, up to 2 hours on the homelab (kernel default).
 # Failing the whole tunnel for that would take SOCKS down too, so -R is added to the
 # live connection afterwards and retried until the box lets go. Until then xdg-open
 # prints the URL instead of opening it.
@@ -39,7 +40,10 @@ tunnel() {
     while kill -0 "$pid" 2>/dev/null; do
       sleep 2
       ssh -S "$sock" -O check "$host" 2>/dev/null || continue
-      ssh -S "$sock" -O forward -R 2489:127.0.0.1:2489 "$host" 2>/dev/null && break
+      if ssh -S "$sock" -O forward -R 2489:127.0.0.1:2489 "$host" 2>/dev/null; then
+        echo "$(date '+%F %T') connected" >&2
+        break
+      fi
       sleep 10
     done
     wait "$pid"
@@ -47,11 +51,15 @@ tunnel() {
   done
 }
 
-# A tunnel's stderr, prefixed with its box. Repeats are dropped (each attempt on a
-# sleeping Legion, each refused -R), and so is the line ssh writes whenever a browser
-# tab asks for a dev server that has stopped.
+# A tunnel's stderr, prefixed with its box. Each error shows once per outage, not
+# on every retry (a sleeping Legion, a port still held); "connected" starts a new
+# outage. The line ssh writes whenever a browser tab asks for a dev server that has
+# stopped is dropped.
 log() {
-  awk -v h="$1" '/open failed/ { next } $0 != last { print h ": " $0; fflush(); last = $0 }' >&2
+  awk -v h="$1" '
+    /open failed/ { next }
+    / connected$/ { split("", seen) }
+    !($0 in seen) { seen[$0] = 1; print h ": " $0; fflush() }' >&2
 }
 
 tunnel homelab 1081 2> >(log homelab) &
