@@ -1,0 +1,13 @@
+#!/bin/bash
+# (Re)load the ssh-tunnels LaunchAgent whenever it, or the script it runs, changes.
+# The hashes below make that dependency explicit to run_onchange.
+set -euo pipefail
+
+# plist  hash: {{ include "private_Library/LaunchAgents/com.timvink.ssh-tunnels.plist.tmpl" | sha256sum }}
+# script hash: {{ include "dot_local/bin/executable_ssh-tunnels" | sha256sum }}
+
+plist="$HOME/Library/LaunchAgents/com.timvink.ssh-tunnels.plist"
+mkdir -p "$HOME/Library/Logs"
+launchctl unload "$plist" 2>/dev/null || true
+launchctl load "$plist"
+echo "=== chezmoi: (re)loaded com.timvink.ssh-tunnels LaunchAgent ==="

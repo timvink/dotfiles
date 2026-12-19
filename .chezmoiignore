@@ -93,6 +93,12 @@ Obsidian
 {{ if not (stat (joinPath .chezmoi.homeDir ".config/herdr-app/keys.json")) }}
 .config/herdr-app
 {{ end }}
+{{ if or (not (dig "includePrivate" false .)) (ne .chezmoi.os "darwin") }}
+# The Mac's always-on SSH forwards to the homelab and the Legion.
+.local/bin/ssh-tunnels
+Library/LaunchAgents/com.timvink.ssh-tunnels.plist
+.chezmoiscripts/load-ssh-tunnels-agent_darwin.sh
+{{ end }}
 {{ if not (dig "includeDesktop" false .) }}
 private_dot_pi
 .chezmoiscripts/setup_pi-packages.sh

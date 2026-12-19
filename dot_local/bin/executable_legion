@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # SSH into the Legion, waking it first if it's asleep. Like `homelab`, it marks
 # this window as the image-paste session (_remote_window) and mounts the Mac's
-# ~/Downloads at legion:~/mac-downloads while connected; the SOCKS proxy for
-# http://legion:<port> comes from ~/.ssh/config's `Host legion` block, which
-# also sets the ControlMaster socket all of this rides.
+# ~/Downloads at legion:~/mac-downloads while connected, over the ControlMaster
+# socket from ~/.ssh/config's `Host legion` block. The SOCKS proxy for
+# http://legion:<port> doesn't need a session: ~/.local/bin/ssh-tunnels holds it.
 # Waking: the homelab sends the Wake-on-LAN packet (`wake-legion`, which waits
 # until sshd answers); agents use the same `ssh homelab wake-legion`.
 . "$HOME/.local/lib/remote-session.sh"

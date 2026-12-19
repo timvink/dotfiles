@@ -19,7 +19,7 @@
 #      proxy with remote DNS, which resolves the name to the box's own loopback —
 #      so a 127.0.0.1-bound server is reachable, just like a `make serve` port.
 #   2. Hand that URL to open-url-listener on my Mac over the SSH reverse tunnel
-#      (-R 2489:127.0.0.1:2489, set up by the `devbox` alias / ssh config). The
+#      (-R 2489:127.0.0.1:2489, from the `devbox` script or the Mac's ssh-tunnels). The
 #      Mac runs `open` and replies "OK".
 #   3. If the tunnel or listener isn't there, fall back to *printing* the
 #      rewritten URL — ghostty makes it clickable, so cmd-click still works.

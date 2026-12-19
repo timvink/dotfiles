@@ -1,0 +1,59 @@
+#!/bin/bash
+# Keep the SSH forwards to my home boxes up all the time, whichever terminal (Herdr,
+# Ghostty, none) is connected to them:
+#   -D 1081 / 1082  SOCKS proxy: Firefox reaches http://homelab:<port> and
+#                   http://legion:<port> through it (~/.config/proxy.pac; each box
+#                   maps its own name to loopback).
+#   -R 2489         reverse tunnel: the box's xdg-open shim (prefix+u, `o` in nvim)
+#                   and host-browser reach open-url-listener on this Mac.
+# Run by launchd (com.timvink.ssh-tunnels); log in ~/Library/Logs/ssh-tunnels.log.
+# The devbox keeps its forwards in the `devbox` script: it is reached through az
+# and deallocates when idle.
+#
+# Why not in ~/.ssh/config's Host blocks, where they used to be: a port binds once,
+# so every connection to the box raced for it (Herdr's machine link, a `homelab`
+# session, a one-off ssh) and the losers ran without it, silently. Herdr
+# reconnecting while its old connection still held the ports lost them for good.
+#
+# -D binds here, so ExitOnForwardFailure makes a connection without it fail and
+# retry. -R binds on the box, which keeps a connection that died unnoticed (this Mac
+# slept or changed networks), and its 2489, until TCP gives up: often many minutes.
+# Failing the whole tunnel for that would take SOCKS down too, so -R is added to the
+# live connection afterwards and retried until the box lets go. Until then xdg-open
+# prints the URL instead of opening it.
+set -u
+
+# One connection per box, reconnecting 20s after it ends. A sleeping Legion just
+# fails each attempt; a tunnel opens no session (-N), so sshd doesn't run the
+# Legion's ~/.ssh/rc and the tunnel doesn't keep it from suspending.
+tunnel() {
+  local host=$1 socks=$2 sock="$HOME/.ssh/cm-tunnel-$1.sock" pid
+  while :; do
+    rm -f "$sock"
+    # Command-line options win over ~/.ssh/config: our own socket rather than the
+    # session scripts', no ControlPersist (it would fork to the background), and
+    # errors in the log rather than only fatal ones.
+    ssh -N -M -S "$sock" -o ControlPersist=no -o BatchMode=yes \
+      -o ExitOnForwardFailure=yes -o LogLevel=ERROR -D "$socks" "$host" &
+    pid=$!
+    while kill -0 "$pid" 2>/dev/null; do
+      sleep 2
+      ssh -S "$sock" -O check "$host" 2>/dev/null || continue
+      ssh -S "$sock" -O forward -R 2489:127.0.0.1:2489 "$host" 2>/dev/null && break
+      sleep 10
+    done
+    wait "$pid"
+    sleep 20
+  done
+}
+
+# A tunnel's stderr, prefixed with its box. Repeats are dropped (each attempt on a
+# sleeping Legion, each refused -R), and so is the line ssh writes whenever a browser
+# tab asks for a dev server that has stopped.
+log() {
+  awk -v h="$1" '/open failed/ { next } $0 != last { print h ": " $0; fflush(); last = $0 }' >&2
+}
+
+tunnel homelab 1081 2> >(log homelab) &
+tunnel legion 1082 2> >(log legion) &
+wait

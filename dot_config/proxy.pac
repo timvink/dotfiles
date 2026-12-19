@@ -2,8 +2,8 @@
 // proxy so http://devbox:<port> (and homelab) load in the browser. Everything
 // else goes DIRECT, so normal browsing is untouched.
 //
-// The SOCKS proxies come up only while connected: the `devbox` alias adds
-// `-D 1080`, the homelab and legion ssh configs add `DynamicForward 1081`/`1082`. With Firefox's
+// The `devbox` script adds `-D 1080` while connected; ~/.local/bin/ssh-tunnels
+// keeps `-D 1081`/`1082` to the homelab and the Legion up all the time. With Firefox's
 // network.proxy.socks_remote_dns=true the hostname is resolved AT the box, which
 // maps `devbox`/`homelab`/`legion` to its own loopback (/etc/hosts) → the dev server.
 //

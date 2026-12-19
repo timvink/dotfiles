@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- Keeps the SSH forwards to the homelab and the Legion up (~/.local/bin/ssh-tunnels).
+     Managed by chezmoi; (re)loaded by the run_onchange loader. -->
+<plist version="1.0">
+<dict>
+    <key>Label</key>
+    <string>com.timvink.ssh-tunnels</string>
+    <key>ProgramArguments</key>
+    <array>
+        <string>/bin/bash</string>
+        <string>{{ .chezmoi.homeDir }}/.local/bin/ssh-tunnels</string>
+    </array>
+    <key>RunAtLoad</key>
+    <true/>
+    <key>KeepAlive</key>
+    <true/>
+    <key>StandardOutPath</key>
+    <string>{{ .chezmoi.homeDir }}/Library/Logs/ssh-tunnels.log</string>
+    <key>StandardErrorPath</key>
+    <string>{{ .chezmoi.homeDir }}/Library/Logs/ssh-tunnels.log</string>
+</dict>
+</plist>

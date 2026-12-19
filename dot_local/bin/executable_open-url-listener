@@ -4,7 +4,7 @@
 #
 # Why this exists: a headless box has no browser and can't reach my Mac
 # directly, and SSH has no built-in "open this on the client" channel. So my
-# `devbox` alias / ssh config carry a reverse tunnel (-R 2489:127.0.0.1:2489)
+# `devbox` script and ssh-tunnels carry a reverse tunnel (-R 2489:127.0.0.1:2489)
 # and the box's `xdg-open` shim sends the (already rewritten) URL down it to
 # here. We `open` it on the Mac and reply "OK", so the box knows it worked and
 # can otherwise fall back to printing a clickable link.
