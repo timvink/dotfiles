@@ -7,9 +7,19 @@
 # split as Ghostty's macos-option-as-alt. Herdr's default ("auto") makes both
 # Options Alt on the ABC layout. macOS only; Linux ignores it.
 #
+# colors: agent status as in tmux (dot_tmux.conf): blue = working, yellow =
+# done and unread. Herdr's graphite theme has these two the other way round;
+# these are its own blue and yellow, swapped. Idle stays Herdr's grey: that
+# colour also tints the agents panel's headings and the sidebar's quiet spaces,
+# and the hollow ring already says idle, as tmux's ○ does. Hex overrides apply
+# to light themes too, where this yellow reads poorly. Removing the line here
+# leaves the keys in the live file: apply once with del(.colors.working,
+# .colors.done) to undo.
+#
 # chezmoi modify_ script: stdin = current target, stdout = new content. On empty
 # stdin jq prints nothing, so Herdr writes the file itself on first launch.
 
 set -eu
 
-jq --indent 2 '.option_as_alt = "left"'
+jq --indent 2 '.option_as_alt = "left"
+  | .colors += {"working": "#76a8ff", "done": "#e5c07b"}'
