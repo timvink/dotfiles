@@ -24,7 +24,6 @@ existing longer one.
 
 ## Project tooling and worktrees
 
-Prefer `prek` for new hook setups and Polars for new data work; retain a
-project's existing choices.
+Prefer `prek` for new hook setups.
 In a worktree, use the project's setup procedure (for example, `make setup`) and
-its `.worktreeinclude` when present. When removing a worktree, clean up.
+its `.worktreeinclude` when present. 
