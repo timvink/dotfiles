@@ -13,7 +13,7 @@
 
 import { View, div, svg } from "gpui-kit";
 import { v_flex, h_flex, InputState, Input, ScrollHandle } from "gpui-base";
-import { spaces, machines, run, exec, home, theme, props, closeOverlay, notify, nextCommand } from "herdr";
+import { spaces, run, exec, hc, home, theme, props, closeOverlay, notify, nextCommand } from "herdr";
 import * as fs from "fs/promises";
 
 // Tab 1's agent: a function or alias from my shell (dot_bash_aliases.tmpl).
@@ -95,6 +95,15 @@ export default class Projects extends View {
       this.dirs = await projectDirs();
       cx.notify();
     });
+    // hc's own view of its machines: one that isn't connected may be asleep.
+    this.asleep = [];
+    cx.spawn(async (cx) => {
+      try {
+        const { machines } = JSON.parse((await hc(["machine", "ls", "--json"])).stdout);
+        this.asleep = machines.filter((m) => WAKE[m.name] && m.state !== "connected").map((m) => m.name);
+        cx.notify();
+      } catch {}
+    });
     cx.spawn(async (cx) => {
       for (;;) if ((await nextCommand()) === "new") this.go(this.newRow(), cx);
     });
@@ -108,10 +117,9 @@ export default class Projects extends View {
     const q = this.query.toLowerCase();
     const rank = (items, name) =>
       q ? items.map((x) => [x, score(q, name(x))]).filter(([, n]) => n !== null).sort((a, b) => b[1] - a[1]).map(([x]) => x) : items;
-    const asleep = machines().filter((m) => WAKE[m.name] && m.layout === "unavailable").map((m) => m.name);
     return [
       ...rank(spaces(), (s) => s.name).map((s) => ({ kind: "space", s })),
-      ...rank(asleep, (m) => `wake ${m}`).map((name) => ({ kind: "wake", name })),
+      ...rank(this.asleep, (m) => `wake ${m}`).map((name) => ({ kind: "wake", name })),
       ...rank(this.dirs.filter((d) => !openSpace(d)), nameOf).map((dir) => ({ kind: "dir", dir })),
     ];
   }
@@ -138,6 +146,7 @@ export default class Projects extends View {
           const line = JSON.parse(dial.stdout.split("\n")[0] || "{}");
           const state = line.result?.state;
           if (state !== "connected") throw new Error(line.error?.message ?? `it woke, but hc says ${state ?? "nothing"}`);
+          this.asleep = this.asleep.filter((m) => m !== r.name);
         } catch (e) {
           notify({ title: `Can't wake ${r.name}`, body: String(e?.message ?? e), level: "error" });
         } finally {
