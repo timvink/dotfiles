@@ -1,30 +1,46 @@
 // Alt+f (keys.json): projects, Herdr's twin of tmux-sessionizer
-// (~/.local/bin/tmux-sessionizer). Open spaces come first, then each project
-// under ~/workspace (and the chezmoi source) that no space has open. Typing
-// narrows both, fzf-style, and spaces stay above projects. Enter switches to a
-// space, or opens the project as a new space: the agent in tab 1 (shown) and a
-// shell in tab 2. Alt+n (keys.json's mod:projects section), or a click on the
-// last row, makes ~/workspace/<typed name> and opens it; Enter never does, so a
-// typo can't make a project. Esc leaves.
+// (~/.local/bin/tmux-sessionizer). Open spaces come first, then every project
+// folder on every machine Herdr can reach (PLACES) that no space there has
+// open, the current space's machine first. Typing narrows both, fzf-style, and
+// spaces stay above projects. Each row says where it lives, with the sidebar's
+// icons and words (server + name, monitor + "This computer"), and the header
+// says what Enter does to the selected row. Enter switches to a space, or
+// opens the project as a new space on its machine: the agent in tab 1 (shown)
+// and a shell in tab 2. Esc leaves.
+//
+// Alt+n (keys.json's mod:projects section), or a click on the last row, makes
+// ~/workspace/<typed name> and opens it; Enter never does, so a typo can't make
+// a project. It goes to the current space's machine; Tab and Shift+Tab move it
+// to the next or previous machine, shown on that row.
 //
 // A machine that sleeps when idle (the Legion) shows a "wake" row while Herdr
-// can't reach it: Enter wakes it and reconnects, then its spaces join the
-// list. The popup stays open meanwhile; Esc stops waiting.
-//
-// Once Herdr knows another machine, every row says where it lives in a column
-// of its own, with the sidebar's icons and words (server + name, monitor +
-// "This computer"), and the header says what Enter does to the selected row.
-// Projects and new projects always open on this computer.
+// can't reach it: Enter wakes it and reconnects, then its spaces and projects
+// join the list. The popup stays open meanwhile; Esc stops waiting.
 
 import { View, div, svg } from "gpui-kit";
 import { v_flex, h_flex, InputState, Input, ScrollHandle } from "gpui-base";
-import { spaces, machines, run, exec, hc, home, theme, props, closeOverlay, notify, nextCommand } from "herdr";
-import * as fs from "fs/promises";
+import { spaces, panes, machines, run, exec, hc, theme, props, closeOverlay, notify, nextCommand } from "herdr";
 
 // Tab 1's agent: a function or alias from my shell (dot_bash_aliases.tmpl).
 // Herdr runs argv in the interactive shell, which stays open after it exits.
 const AGENT = "{{ if eq (dig "codingAgent" "claude" .) "codex" }}co{{ else }}cc{{ end }}";
 const ROW = 32;
+
+// Where each machine keeps projects ("" is this computer): a folder, or every
+// folder in one ("dir/*"). The chezmoi source comes first so it keeps that
+// name where it is also a workspace folder (the Legion's ~/workspace/dotfiles).
+const COMMON = ["~/.local/share/chezmoi", "~/workspace/*"];
+const PLACES = { homelab: [...COMMON, "/media/storage/private/timvink-homelab"] };
+
+// Prints "path<TAB>resolved path" for each folder the entries name, on the
+// machine it runs on; a missing one is skipped.
+const LIST = `for e; do
+  case $e in "~"*) e=$HOME\${e#"~"};; esac
+  case $e in
+    */\\*) for d in "\${e%/\\*}"/*/; do [ -d "$d" ] && d=\${d%/} && printf '%s\\t%s\\n' "$d" "$(cd "$d" && pwd -P)"; done;;
+    *) [ -d "$e" ] && printf '%s\\t%s\\n' "$e" "$(cd "$e" && pwd -P)";;
+  esac
+done`;
 
 // How to wake each machine that sleeps; hc can't, so this runs first. The
 // homelab sends the Wake-on-LAN packet and waits until sshd answers.
@@ -32,6 +48,8 @@ const WAKE = { legion: ["ssh", ["-n", "homelab", "wake-legion"]] };
 
 const nameOf = (dir) => dir.slice(dir.lastIndexOf("/") + 1);
 const plain = (name) => name && !name.includes("/") && name !== "." && name !== "..";
+const on = (machine) => (machine ? { on: machine } : {});
+const label = (machine) => machine ?? "this computer";
 
 // fzf-style: null unless q's letters appear in s in order; higher for runs of
 // consecutive letters and for word starts, then for shorter names.
@@ -48,35 +66,37 @@ function score(q, s) {
   return total - s.length / 1000;
 }
 
-async function projectDirs() {
-  const root = `${home()}/workspace`;
+// One machine's project folders, by name, each listed once.
+async function projectDirs(machine) {
+  const out = await exec("sh", ["-c", LIST, "sh", ...(PLACES[machine ?? ""] ?? COMMON)], { ...on(machine), timeout: 10000 });
+  const seen = new Set();
   const dirs = [];
-  try {
-    for (const e of await fs.readdir(root, { withFileTypes: true }))
-      if (e.isDirectory() && !e.name.startsWith(".")) dirs.push(`${root}/${e.name}`);
-  } catch {}
-  dirs.sort((a, b) => a.localeCompare(b));
-  const dotfiles = `${home()}/.local/share/chezmoi`;
-  if (await fs.exists(dotfiles)) dirs.push(dotfiles);
-  return dirs;
+  for (const line of out.stdout.split("\n")) {
+    const [path, real] = line.split("\t");
+    if (!path || seen.has(real)) continue;
+    seen.add(real);
+    dirs.push({ machine, path, real });
+  }
+  return dirs.sort((a, b) => nameOf(a.path).localeCompare(nameOf(b.path)));
 }
 
-// The local space that has dir open: by folder, else by name (a space nobody
-// named is called after its first terminal's repo or folder).
-function openSpace(dir) {
-  const local = spaces().filter((s) => !s.machine);
-  return local.find((s) => s.folder === dir) ?? local.find((s) => s.name === nameOf(dir));
+// The space on d's machine that has d open: its first terminal is in d (or
+// below it), else it was made there, else it is called after d (a space
+// nobody named is called after its first terminal's repo or folder).
+function openSpace(d, sp, ps) {
+  const here = sp.filter((s) => (s.machine ?? null) === d.machine);
+  const inside = (f) => f && [d.path, d.real].some((p) => f === p || f.startsWith(`${p}/`));
+  const live = (s) => ps.find((p) => p.cwd && s.tabs.some((t) => t.id === p.tab))?.cwd;
+  return here.find((s) => inside(live(s)) || inside(s.folder)) ?? here.find((s) => s.name === nameOf(d.path));
 }
 
-// tmux-sessionizer's open_project: switch if a space has dir open, else a new
-// space there with the agent in tab 1 (shown) and a shell in tab 2. Through
-// `herdr-app do`, which prints the new space's id: spaces() lists it only later.
-async function open(dir) {
-  const s = openSpace(dir);
-  if (s) return run("space.select", { id: s.id });
-  const made = await exec("herdr-app", ["do", "space.new", JSON.stringify({ folder: dir, argv: [AGENT] })]);
+// tmux-sessionizer's open_project: a new space in dir on machine with the
+// agent in tab 1 (shown) and a shell in tab 2. Through `herdr-app do`, which
+// prints the new space's id: spaces() lists it only later.
+async function open(dir, machine) {
+  const made = await exec("herdr-app", ["do", "space.new", JSON.stringify({ folder: dir, argv: [AGENT], ...(machine ? { machine } : {}) })]);
   const { space, error } = JSON.parse(made.stdout || "{}");
-  if (!space) return notify({ title: `Can't open ${nameOf(dir)}`, body: error ?? made.stderr, level: "error" });
+  if (!space) return notify({ title: `Can't open ${nameOf(dir)} on ${label(machine)}`, body: error ?? made.stderr, level: "error" });
   await exec("herdr-app", ["do", "tab.new", JSON.stringify({ space, folder: dir, focus: false })]);
 }
 
@@ -84,7 +104,7 @@ export default class Projects extends View {
   init(_props, cx) {
     this.query = "";
     this.at = 0;
-    this.dirs = [];
+    this.dirs = {}; // machine ("" here) -> its project folders
     this.list = ScrollHandle.new();
     this.handle = cx.focus_handle();
     this.input = InputState.new({ placeholder: "Switch to a space or open a project…" });
@@ -96,10 +116,11 @@ export default class Projects extends View {
     this.input.on("submit", (_e, cx) => this.go(this.rows()[this.at], cx));
     this.input.focus();
     cx.timer.after(600, () => this.input.focus());
-    cx.spawn(async (cx) => {
-      this.dirs = await projectDirs();
-      cx.notify();
-    });
+    // Where alt-n makes a project: the current space's machine, as Herdr's own
+    // keys make a space there.
+    const here = spaces().find((s) => s.active)?.machine ?? null;
+    this.target = this.targets().includes(here) ? here : null;
+    for (const m of this.targets()) this.load(m, cx);
     // hc's own view of its machines: one that isn't connected may be asleep.
     this.asleep = [];
     cx.spawn(async (cx) => {
@@ -114,19 +135,44 @@ export default class Projects extends View {
     });
   }
 
+  // This computer, then every machine whose layout Herdr has.
+  targets() {
+    return [null, ...machines().filter((m) => m.name && m.layout === "ready").map((m) => m.name)];
+  }
+
+  load(machine, cx) {
+    cx.spawn(async (cx) => {
+      try {
+        this.dirs[machine ?? ""] = await projectDirs(machine);
+      } catch {}
+      cx.notify();
+    });
+  }
+
   newRow() {
     return plain(this.query) ? { kind: "new", name: this.query } : null;
   }
 
   rows() {
     const q = this.query.toLowerCase();
+    const sp = spaces();
+    const ps = panes();
+    // Projects on the current space's machine first, then by machine.
+    const here = sp.find((s) => s.active)?.machine ?? null;
+    const order = [here, ...this.targets().filter((m) => m !== here)];
+    const dirs = order.flatMap((m) => (this.dirs[m ?? ""] ?? []).filter((d) => !openSpace(d, sp, ps)));
     const rank = (items, name) =>
       q ? items.map((x) => [x, score(q, name(x))]).filter(([, n]) => n !== null).sort((a, b) => b[1] - a[1]).map(([x]) => x) : items;
     return [
-      ...rank(spaces(), (s) => s.name).map((s) => ({ kind: "space", s })),
+      ...rank(sp, (s) => s.name).map((s) => ({ kind: "space", s })),
       ...rank(this.asleep, (m) => `wake ${m}`).map((name) => ({ kind: "wake", name })),
-      ...rank(this.dirs.filter((d) => !openSpace(d)), nameOf).map((dir) => ({ kind: "dir", dir })),
+      ...rank(dirs, (d) => nameOf(d.path)).map((d) => ({ kind: "dir", d })),
     ];
+  }
+
+  step(by) {
+    const all = this.targets();
+    this.target = all[(all.indexOf(this.target) + by + all.length) % all.length];
   }
 
   go(r, cx) {
@@ -152,6 +198,7 @@ export default class Projects extends View {
           const state = line.result?.state;
           if (state !== "connected") throw new Error(line.error?.message ?? `it woke, but hc says ${state ?? "nothing"}`);
           this.asleep = this.asleep.filter((m) => m !== r.name);
+          this.load(r.name, cx);
         } catch (e) {
           notify({ title: `Can't wake ${r.name}`, body: String(e?.message ?? e), level: "error" });
         } finally {
@@ -162,11 +209,13 @@ export default class Projects extends View {
       return;
     }
     // The popup stays until open() is done: closing it cancels this task.
-    const dir = r.kind === "dir" ? r.dir : `${home()}/workspace/${r.name}`;
     cx.spawn(async () => {
       try {
-        if (r.kind === "new") await exec("mkdir", ["-p", dir]);
-        await open(dir);
+        if (r.kind === "dir") return await open(r.d.path, r.d.machine);
+        const m = this.target;
+        const made = await exec("sh", ["-c", 'mkdir -p "$HOME/workspace/$1" && cd "$HOME/workspace/$1" && pwd', "sh", r.name], on(m));
+        if (made.code !== 0) return notify({ title: `Can't make ${r.name} on ${label(m)}`, body: made.stderr.trim(), level: "error" });
+        await open(made.stdout.trim(), m);
       } finally {
         closeOverlay(props().overlay);
       }
@@ -183,7 +232,7 @@ export default class Projects extends View {
   enter(r, multi) {
     if (r?.kind === "space") return "↵ switch";
     if (r?.kind === "wake") return "↵ wake";
-    return multi ? "↵ open on this computer" : "↵ open";
+    return multi && r ? `↵ open on ${label(r.d.machine)}` : "↵ open";
   }
 
   glyph(t, st) {
@@ -196,7 +245,7 @@ export default class Projects extends View {
     const rows = this.rows();
     const fresh = this.newRow();
     this.at = Math.min(this.at, Math.max(0, rows.length - 1));
-    const multi = machines().some((m) => m.name) || this.asleep.length > 0;
+    const multi = this.targets().length > 1 || this.asleep.length > 0;
     const at = (el, machine) => el.when(multi, (el) => el.child(this.where(t, machine)));
 
     const row = (r, i) => {
@@ -212,7 +261,7 @@ export default class Projects extends View {
       if (r.kind === "dir")
         return at(el
           .child(svg("mods/files/folder.svg").size(12).flex_none().text_color(t.dim))
-          .child(div().flex_1().truncate().text_color(t.muted).child(nameOf(r.dir))), null);
+          .child(div().flex_1().truncate().text_color(t.muted).child(nameOf(r.d.path))), r.d.machine);
       if (r.kind === "wake")
         return at(el
           .child(this.glyph(t, this.waking === r.name ? "working" : null))
@@ -221,7 +270,7 @@ export default class Projects extends View {
       return at(el
         .child(div().w(12).flex_none().text_color(t.muted).child("+"))
         .child(div().flex_1().truncate().text_color(t.muted).child(`new project ~/workspace/${r.name}`))
-        .child(div().text_size(11).text_color(t.dim).child("alt-n")), null);
+        .child(div().text_size(11).text_color(t.dim).child(multi ? "alt-n   ⇥ machine" : "alt-n")), this.target);
     };
 
     return v_flex()
@@ -236,6 +285,11 @@ export default class Projects extends View {
       .on_key_down((e, cx) => {
         const k = e.keystroke;
         if (k === "escape") return closeOverlay(props().overlay);
+        if (k === "tab" || k === "shift-tab") {
+          this.step(k === "tab" ? 1 : -1);
+          cx.stop_propagation();
+          return cx.notify();
+        }
         if (!rows.length) return;
         if (["down", "ctrl-n", "ctrl-j"].includes(k)) this.at = (this.at + 1) % rows.length;
         else if (["up", "ctrl-p", "ctrl-k"].includes(k)) this.at = (this.at + rows.length - 1) % rows.length;
