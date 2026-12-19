@@ -63,4 +63,15 @@ if ! command -v bw >/dev/null 2>&1 && [ ! -x "$HOME/.local/bin/bw" ]; then
     fi
 fi
 
+# herdr-core (`hc`) — makes this box a Herdr machine: my private desktops add
+# it (.chezmoiscripts/run_onchange_after_add-herdr-machines.sh.tmpl) and open
+# spaces whose terminals run here. The core only, never the desktop app.
+# Upstream's core-only installer, like Omarchy's app installer: it checks the
+# download's SHA-256 against the release manifest and installs into
+# ~/.local/bin/herdr-core with `hc` beside it. Presence guard only, because
+# `hc update` here or `hc machine update` from a desktop keep it current.
+if [ ! -x "$HOME/.local/bin/herdr-core" ]; then
+    curl -fsSL https://releases.herdr.dev/core/install.sh | sh
+fi
+
 {{ end }}
