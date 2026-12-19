@@ -80,20 +80,24 @@ async function projectDirs(machine) {
   return dirs.sort((a, b) => nameOf(a.path).localeCompare(nameOf(b.path)));
 }
 
-// The space on d's machine that has d open: its first terminal is in d (or
-// below it), else it was made there, else it is called after d (a space
-// nobody named is called after its first terminal's repo or folder).
+// The space on d's machine that has d open: where it is now (its first
+// terminal's live folder, else where it was made, as the sidebar has it) is d
+// or below it, else it is called after d (a space nobody named is called after
+// its first terminal's repo or folder).
 function openSpace(d, sp, ps) {
   const here = sp.filter((s) => (s.machine ?? null) === d.machine);
   const inside = (f) => f && [d.path, d.real].some((p) => f === p || f.startsWith(`${p}/`));
   const live = (s) => ps.find((p) => p.cwd && s.tabs.some((t) => t.id === p.tab))?.cwd;
-  return here.find((s) => inside(live(s)) || inside(s.folder)) ?? here.find((s) => s.name === nameOf(d.path));
+  return here.find((s) => inside(live(s) || s.folder)) ?? here.find((s) => s.name === nameOf(d.path));
 }
 
-// tmux-sessionizer's open_project: a new space in dir on machine with the
-// agent in tab 1 (shown) and a shell in tab 2. Through `herdr-app do`, which
-// prints the new space's id: spaces() lists it only later.
+// tmux-sessionizer's open_project: switch if a space there has dir open, else
+// a new space in dir on machine with the agent in tab 1 (shown) and a shell in
+// tab 2. Through `herdr-app do`, which prints the new space's id: spaces()
+// lists it only later.
 async function open(dir, machine) {
+  const s = openSpace({ machine, path: dir, real: dir }, spaces(), panes());
+  if (s) return run("space.select", { id: s.id });
   const made = await exec("herdr-app", ["do", "space.new", JSON.stringify({ folder: dir, argv: [AGENT], ...(machine ? { machine } : {}) })]);
   const { space, error } = JSON.parse(made.stdout || "{}");
   if (!space) return notify({ title: `Can't open ${nameOf(dir)} on ${label(machine)}`, body: error ?? made.stderr, level: "error" });
