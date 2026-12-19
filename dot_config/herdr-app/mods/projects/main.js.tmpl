@@ -10,10 +10,15 @@
 // A machine that sleeps when idle (the Legion) shows a "wake" row while Herdr
 // can't reach it: Enter wakes it and reconnects, then its spaces join the
 // list. The popup stays open meanwhile; Esc stops waiting.
+//
+// Once Herdr knows another machine, every row says where it lives in a column
+// of its own, with the sidebar's icons and words (server + name, monitor +
+// "This computer"), and the header says what Enter does to the selected row.
+// Projects and new projects always open on this computer.
 
 import { View, div, svg } from "gpui-kit";
 import { v_flex, h_flex, InputState, Input, ScrollHandle } from "gpui-base";
-import { spaces, run, exec, hc, home, theme, props, closeOverlay, notify, nextCommand } from "herdr";
+import { spaces, machines, run, exec, hc, home, theme, props, closeOverlay, notify, nextCommand } from "herdr";
 import * as fs from "fs/promises";
 
 // Tab 1's agent: a function or alias from my shell (dot_bash_aliases.tmpl).
@@ -168,6 +173,19 @@ export default class Projects extends View {
     });
   }
 
+  // Where a row lives: a machine's name, null for this computer.
+  where(t, machine) {
+    return h_flex().w(116).flex_none().gap(6).items_center().text_size(11).text_color(machine ? t.foreground : t.muted)
+      .child(svg(`mods/workspace-chrome/${machine ? "server" : "monitor"}.svg`).size(12).flex_none().text_color(t.dim))
+      .child(div().truncate().child(machine ?? "This computer"));
+  }
+
+  enter(r, multi) {
+    if (r?.kind === "space") return "↵ switch";
+    if (r?.kind === "wake") return "↵ wake";
+    return multi ? "↵ open on this computer" : "↵ open";
+  }
+
   glyph(t, st) {
     if (st === "working") return svg("mods/workspace-chrome/spinner.svg").size(12).flex_none().text_color(t.working).spin(900);
     return div().w(12).flex_none().text_color(t[st] ?? t.dim).child(st === "idle" ? "○" : st ? "●" : "·");
@@ -178,6 +196,8 @@ export default class Projects extends View {
     const rows = this.rows();
     const fresh = this.newRow();
     this.at = Math.min(this.at, Math.max(0, rows.length - 1));
+    const multi = machines().some((m) => m.name) || this.asleep.length > 0;
+    const at = (el, machine) => el.when(multi, (el) => el.child(this.where(t, machine)));
 
     const row = (r, i) => {
       const el = h_flex().id(`pj-${i}`).flex_none().mx(4).px(10).h(ROW).rounded(7).gap(10).items_center().cursor_pointer()
@@ -185,23 +205,23 @@ export default class Projects extends View {
         .hover((s) => s.bg(t.hover))
         .on_click((_e, cx) => this.go(r, cx));
       if (r.kind === "space")
-        return el
+        return at(el
           .child(this.glyph(t, r.s.status))
           .child(div().flex_1().truncate().text_color(t.foreground).when(r.s.active, (d) => d.font_semibold()).child(r.s.name))
-          .child(div().text_size(11).text_color(t.dim).child(r.s.machine ?? r.s.branch ?? ""));
+          .child(div().max_w(160).truncate().text_size(11).text_color(t.dim).child(r.s.branch ?? "")), r.s.machine);
       if (r.kind === "dir")
-        return el
+        return at(el
           .child(svg("mods/files/folder.svg").size(12).flex_none().text_color(t.dim))
-          .child(div().flex_1().truncate().text_color(t.muted).child(nameOf(r.dir)));
+          .child(div().flex_1().truncate().text_color(t.muted).child(nameOf(r.dir))), null);
       if (r.kind === "wake")
-        return el
+        return at(el
           .child(this.glyph(t, this.waking === r.name ? "working" : null))
           .child(div().flex_1().truncate().text_color(t.muted).child(this.waking === r.name ? `waking ${r.name}…` : `wake ${r.name}`))
-          .child(div().text_size(11).text_color(t.dim).child("asleep"));
-      return el
+          .child(div().text_size(11).text_color(t.dim).child("asleep")), r.name);
+      return at(el
         .child(div().w(12).flex_none().text_color(t.muted).child("+"))
         .child(div().flex_1().truncate().text_color(t.muted).child(`new project ~/workspace/${r.name}`))
-        .child(div().text_size(11).text_color(t.dim).child("alt-n"));
+        .child(div().text_size(11).text_color(t.dim).child("alt-n")), null);
     };
 
     return v_flex()
@@ -224,7 +244,7 @@ export default class Projects extends View {
         cx.stop_propagation();
         cx.notify();
       })
-      .child(h_flex().items_center().child(div().flex_1().text_size(15).font_semibold().text_color(t.foreground).child("Projects")).child(div().text_size(11).text_color(t.dim).child("↵ open   alt-n new project   esc close")))
+      .child(h_flex().items_center().child(div().flex_1().text_size(15).font_semibold().text_color(t.foreground).child("Projects")).child(div().text_size(11).text_color(t.dim).child(`${this.enter(rows[this.at], multi)}   alt-n new project   esc close`)))
       .child(
         h_flex().h(36).flex_none().px(10).gap(8).items_center().rounded(9).border_1().border_color(t.accent).bg(t.background)
           .child(svg("mods/workspace-chrome/search.svg").size(15).text_color(t.dim))
