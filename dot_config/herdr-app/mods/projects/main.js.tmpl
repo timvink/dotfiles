@@ -8,7 +8,7 @@
 
 import { View, div, svg } from "gpui-kit";
 import { v_flex, h_flex, InputState, Input, ScrollHandle } from "gpui-base";
-import { spaces, run, exec, home, theme, props, closeOverlay } from "herdr";
+import { spaces, run, exec, home, theme, props, closeOverlay, notify } from "herdr";
 import * as fs from "fs/promises";
 
 // Tab 1's agent: a function or alias from my shell (dot_bash_aliases.tmpl).
@@ -55,14 +55,15 @@ function openSpace(dir) {
 }
 
 // tmux-sessionizer's open_project: switch if a space has dir open, else a new
-// space there with the agent in tab 1 (shown) and a shell in tab 2.
-function open(dir) {
+// space there with the agent in tab 1 (shown) and a shell in tab 2. Through
+// `herdr-app do`, which prints the new space's id: spaces() lists it only later.
+async function open(dir) {
   const s = openSpace(dir);
   if (s) return run("space.select", { id: s.id });
-  const before = new Set(spaces().map((x) => x.id));
-  run("space.new", { folder: dir, argv: [AGENT], machine: "" });
-  const made = spaces().find((x) => !before.has(x.id));
-  if (made) run("tab.new", { space: made.id, folder: dir, focus: false });
+  const made = await exec("herdr-app", ["do", "space.new", JSON.stringify({ folder: dir, argv: [AGENT] })]);
+  const { space, error } = JSON.parse(made.stdout || "{}");
+  if (!space) return notify({ title: `Can't open ${nameOf(dir)}`, body: error ?? made.stderr, level: "error" });
+  await exec("herdr-app", ["do", "tab.new", JSON.stringify({ space, folder: dir, focus: false })]);
 }
 
 export default class Projects extends View {
@@ -101,15 +102,19 @@ export default class Projects extends View {
 
   go(r, cx) {
     if (!r) return;
-    if (r.kind !== "new") {
+    if (r.kind === "space") {
       closeOverlay(props().overlay);
-      return r.kind === "space" ? run("space.select", { id: r.s.id }) : open(r.dir);
+      return run("space.select", { id: r.s.id });
     }
-    const dir = `${home()}/workspace/${r.name}`;
+    // The popup stays until open() is done: closing it cancels this task.
+    const dir = r.kind === "dir" ? r.dir : `${home()}/workspace/${r.name}`;
     cx.spawn(async () => {
-      await exec("mkdir", ["-p", dir]);
-      closeOverlay(props().overlay);
-      open(dir);
+      try {
+        if (r.kind === "new") await exec("mkdir", ["-p", dir]);
+        await open(dir);
+      } finally {
+        closeOverlay(props().overlay);
+      }
     });
   }
 
