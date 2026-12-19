@@ -48,7 +48,8 @@ test("bare domains, punctuation and brackets", () => {
 test("loopback hosts become the machine's name, only on another machine", () => {
   const here = findUrls(lines, null);
   const there = findUrls(lines, "homelab");
-  assert.ok(here.includes("http://localhost:5173/") && here.includes("http://0.0.0.0:9000"));
+  assert.ok(here.includes("http://localhost:5173/") && here.includes("http://localhost:9000"));
+  assert.deepEqual(findUrls(["http://[::]:8000/ http://127.0.0.1:3000/"], null), ["http://localhost:8000/", "http://127.0.0.1:3000/"]);
   for (const u of ["http://homelab:5173/", "http://homelab:8000/x", "http://homelab:9000"]) assert.ok(there.includes(u));
   assert.ok(there.includes(oauth), "a loopback URL inside the query stays");
   assert.deepEqual(findUrls(["http://[::]:8000/ and http://localhost.example.com/"], "legion"), ["http://legion:8000/", "http://localhost.example.com/"]);

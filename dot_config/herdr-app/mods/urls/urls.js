@@ -14,6 +14,7 @@ const URL = new RegExp(`(https?://(?:\\[[0-9A-Fa-f:.]+\\]${C}*|${C}+))|(?<![A-Za
 const ENDS_IN_URL = new RegExp(`https?://${C}*$`);
 const RUN = new RegExp(`^${C}+`);
 const LOOPBACK = /^(https?:\/\/)(localhost|127\.0\.0\.1|0\.0\.0\.0|\[::1?\])(?=[:/?#]|$)/;
+const ANY = /^(https?:\/\/)(0\.0\.0\.0|\[::\])(?=[:/?#]|$)/;
 
 // terminalRows' rows as lines: a row the terminal wrapped joins the next one
 // (tmux's capture-pane -J), and trailing blanks go.
@@ -67,14 +68,15 @@ function trimEnd(u) {
 
 // The URLs in lines, in reading order. Bare domains get https://. On another
 // machine (`machine`: its name), a loopback host becomes that name, which the
-// Mac's browser reaches through ~/.config/proxy.pac.
+// Mac's browser reaches through ~/.config/proxy.pac. Here, the any-address a
+// server prints (0.0.0.0, [::]) becomes localhost: browsers don't open those.
 export function findUrls(lines, machine) {
   const urls = [];
   for (const l of lines)
     for (const m of l.matchAll(URL)) {
       let u = trimEnd(m[0]);
       if (m[2]) u = `https://${u}`;
-      if (machine) u = u.replace(LOOPBACK, `$1${machine}`);
+      u = machine ? u.replace(LOOPBACK, `$1${machine}`) : u.replace(ANY, "$1localhost");
       urls.push(u);
     }
   return urls;
