@@ -89,11 +89,13 @@ Ported:
   same), and a theme-set hook writes ~/.config/tmux/theme.conf from the
   theme's colors.toml and re-sources the config. Omarchy's own
   omarchy-theme-set-tmux still sets the pane colours and cursor.
-- Opening URLs over SSH: prefix+u (tmux-url-open) goes through my xdg-open
-  shim, which sends the URL to the Mac via the `legion` reverse tunnel when I'm
-  attached over SSH, and to the system xdg-open when I'm at the laptop. The
-  shim doesn't shadow xdg-open here (/usr/bin is first on PATH) and $BROWSER
-  stays Omarchy's.
+- Opening URLs from the Mac: prefix+u (tmux-url-open) and nvim's gx and `o`
+  go through my xdg-open shim, and so do $BROWSER and a typed `xdg-open` in
+  Herdr terminals. It sends the URL to the Mac via the `legion` reverse tunnel
+  over SSH, and from a Herdr terminal unless the laptop had keyboard or mouse
+  input in the last 5 minutes (herdr-core can't say which Herdr app is
+  looking); otherwise to the system xdg-open. Elsewhere the shim doesn't shadow
+  xdg-open (/usr/bin is first on PATH) and $BROWSER stays Omarchy's.
 - Vault and SSH (private): rbw built from source with the Vaultwarden
   encryptedFor patch (stock Arch rbw can't write), password prompt as a
   desktop dialog. ~/.ssh/config (its forwards are on the Mac, in ssh-tunnels).

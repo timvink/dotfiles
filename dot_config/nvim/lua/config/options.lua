@@ -53,8 +53,11 @@ vim.opt.spelllang = { "en", "nl" }
 -- Over SSH, mirror yanks to the *host* machine's clipboard via OSC 52, so text
 -- yanked in nvim (on the homelab, a devbox, …) can be pasted into another app on
 -- the Mac. tmux forwards the escape onward (`set-clipboard on`) and Ghostty drops
--- it on the macOS clipboard. Two things have to happen for a plain `y` to feed
--- that chain:
+-- it on the macOS clipboard. Herdr terminals on Linux too: herdr-core runs them,
+-- so they have no SSH_CONNECTION (on the Legion they have its desktop instead,
+-- whose clipboard isn't mine at the Mac), and the Herdr app showing one, on the
+-- Mac or here, writes OSC 52 to its own clipboard. Two things have to happen for
+-- a plain `y` to feed that chain:
 --
 --  1. The clipboard *provider* must be OSC 52 — pinned explicitly here rather
 --     than letting nvim probe for xclip/wl-copy, which over SSH would target the
@@ -88,7 +91,7 @@ vim.opt.spelllang = { "en", "nl" }
 --
 -- Either way, pasting *host*-clipboard text (copied in a Mac app) into nvim
 -- stays a normal terminal paste (⌘V) — neither source sees the Mac clipboard.
-if vim.env.SSH_CONNECTION then
+if vim.env.SSH_CONNECTION or (vim.fn.has("linux") == 1 and vim.env.HC_TERMINAL_ID) then
   local osc52 = require("vim.ui.clipboard.osc52")
   local from_reg = function()
     return { vim.fn.split(vim.fn.getreg(""), "\n"), vim.fn.getregtype("") }

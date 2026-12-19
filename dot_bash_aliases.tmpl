@@ -364,6 +364,17 @@ fzf() {
 export VISUAL="nvim"
 export EDITOR="nvim"
 {{- end }}
+{{- if eq $machine "omarchy" }}
+# Herdr terminals here get the desktop's display from herdr-core, but I'm often
+# at the Mac's Herdr app: send $BROWSER and a typed `xdg-open` to my shim, which
+# picks this screen or the Mac (see its header). /usr/bin precedes ~/.local/bin
+# on PATH, so a program that runs xdg-open itself still gets the system one.
+# Other terminals keep Omarchy's $BROWSER.
+if [ -n "${HC_TERMINAL_ID:-}" ] && [ -x "$HOME/.local/bin/xdg-open" ]; then
+    export BROWSER="$HOME/.local/bin/xdg-open"
+    alias xdg-open='~/.local/bin/xdg-open'
+fi
+{{- end }}
 
 ###########
 # Functions

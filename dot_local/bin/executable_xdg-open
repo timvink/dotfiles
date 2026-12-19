@@ -3,19 +3,19 @@
 # browser instead of the box's own (a headless dev box has none). On the dev
 # boxes this shadows the real xdg-open because ~/.local/bin is first on PATH, and
 # $BROWSER points here too, so `make serve --open`, `az` sign-in links, etc. all
-# route through it. tmux-url-open calls it by path, because on Omarchy /usr/bin
-# comes first on PATH.
+# route through it. On Omarchy /usr/bin comes first on PATH, so tmux-url-open
+# and nvim call it by path, and Herdr terminals alias it (dot_bash_aliases.tmpl).
 #
 # How it works:
-#   -1. Not in an SSH session but on a graphical desktop (the Legion, used at its
-#      own screen): hand everything to the system xdg-open unchanged.
+#   -1. At the box's own screen (the Legion's; see below): hand everything to
+#      the system xdg-open unchanged.
 #   0. If the argument is a local *file* (e.g. `o` on report.html in nvim's file
 #      explorer, which calls xdg-open with a path, not a URL): serve its
 #      directory over a throwaway loopback HTTP server and rewrite the argument
 #      to http://localhost:8765/<file>. Relative CSS/JS/images resolve because
 #      the whole directory is served. From here it's just a URL, so:
 #   1. Rewrite localhost / 127.0.0.1 -> the name my Mac reaches this box by
-#      (devbox / homelab). proxy.pac routes that host through the box's SOCKS
+#      (devbox / homelab / legion). proxy.pac routes that host through the box's SOCKS
 #      proxy with remote DNS, which resolves the name to the box's own loopback —
 #      so a 127.0.0.1-bound server is reachable, just like a `make serve` port.
 #   2. Hand that URL to open-url-listener on my Mac over the SSH reverse tunnel
@@ -25,17 +25,39 @@
 #      rewritten URL — ghostty makes it clickable, so cmd-click still works.
 #
 # Managed by chezmoi (Linux only; on Omarchy through the allow-list). The host side lives in the same dotfiles repo
-# (~/.local/bin/open-url-listener); see docs/development/dev-environment.md.
+# (~/.local/bin/open-url-listener); see docs/development/dev-environment.md in
+# the infra repo.
 set -u
 
 [ "$#" -eq 0 ] && exit 0
 url=$1
 
-# At the machine's own screen: open it here. Inside tmux, SSH_CONNECTION and
-# WAYLAND_DISPLAY come from the last client to attach (update-environment), so
-# a session picked up over SSH counts as remote even if it started locally.
-if [ -z "${SSH_CONNECTION:-}" ] && [ -n "${WAYLAND_DISPLAY:-}${DISPLAY:-}" ] \
-    && [ -x /usr/bin/xdg-open ]; then
+# At the machine's own screen: open it here. Over SSH I'm at the Mac. Inside
+# tmux, SSH_CONNECTION and WAYLAND_DISPLAY come from the last client to attach
+# (update-environment), so a session picked up over SSH counts as remote even if
+# it started locally.
+#
+# A Herdr terminal (HC_TERMINAL_ID) has the desktop's display and no
+# SSH_CONNECTION whether the Herdr app showing it runs on the Mac or here, and
+# herdr-core doesn't say who's looking. So it counts as here only after keyboard
+# or mouse input here in the last 5 minutes: hypridle runs and the Legion's
+# legion-input-idle flag (its autosuspend's, set after 5 idle minutes) is
+# absent. A wake-on-LAN resume leaves the flag in place. Gets wrong: an open
+# within 5 minutes of leaving this keyboard for the Mac lands here, and one at
+# this screen after 5 minutes hands-off (an agent's sign-in link) goes to the Mac.
+at_this_screen() {
+    [ -z "${SSH_CONNECTION:-}" ] && [ -n "${WAYLAND_DISPLAY:-}${DISPLAY:-}" ] \
+        && [ -x /usr/bin/xdg-open ] || return 1
+    [ -z "${HC_TERMINAL_ID:-}" ] && return 0
+    pgrep -u "$(id -u)" -x hypridle >/dev/null \
+        && [ ! -e "${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/legion-input-idle" ]
+}
+if at_this_screen; then
+    # Herdr terminals point $BROWSER here, and xdg-open falls back to it.
+    [ "${BROWSER:-}" = "$HOME/.local/bin/xdg-open" ] && unset BROWSER
+    # A caller reading our output (nvim) would wait on the browser, which
+    # inherits it; nvim's own opener discards xdg-open's output for that reason.
+    [ -t 1 ] || exec >/dev/null 2>&1
     exec /usr/bin/xdg-open "$@"
 fi
 
