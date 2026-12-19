@@ -16,10 +16,14 @@
 # leaves the keys in the live file: apply once with del(.colors.working,
 # .colors.done) to undo.
 #
+# sounds.enabled false: no sound when an agent needs me or finishes unseen;
+# the colours in the sidebar, tabs and projects picker carry that already.
+#
 # chezmoi modify_ script: stdin = current target, stdout = new content. On empty
 # stdin jq prints nothing, so Herdr writes the file itself on first launch.
 
 set -eu
 
 jq --indent 2 '.option_as_alt = "left"
-  | .colors += {"working": "#76a8ff", "done": "#e5c07b"}'
+  | .colors += {"working": "#76a8ff", "done": "#e5c07b"}
+  | .sounds.enabled = false'
