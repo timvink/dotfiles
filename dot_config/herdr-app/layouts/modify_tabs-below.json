@@ -8,6 +8,8 @@
 # stays and a warning says so.
 #
 # Notifications come from mods/quiet-toast: Herdr's, without its agent notes.
+# The sidebar has no agents list: mods/sheet-side-counts puts a count of
+# working agents on each space row instead.
 #
 # Selecting it is per machine (ctrl-shift-l, or Settings > Look): Herdr keeps
 # the active layout in shared.json, which it rewrites while it runs.
@@ -20,10 +22,14 @@ main="$HOME/.config/herdr-app/layouts/main.json"
 if ! out=$(jq --indent 2 '
   if [.. | objects | select(.id? == "work") | .children | map(.id)] != [["tabs", "work-body", "work-bottom"]]
      or ([.. | objects | select(.id? == "tabs" and .content.mod? == "sheet-tabs")] | length) != 1
-  then error("work column is not tabs, work-body, work-bottom") else . end
+     or [.. | objects | select(.id? == "sidebar-lists") | .children | map(.id)] != [["spaces", "agents"]]
+     or ([.. | objects | select(.id? == "spaces" and .content.mod? == "sheet-side")] | length) != 1
+  then error("work column or sidebar lists changed") else . end
   | .title = "Herdr, tabs below"
   | .toast = "quiet-toast"
   | del(.preview)
+  | (.. | objects | select(.id? == "sidebar-lists") | .children) |= map(select(.id != "agents"))
+  | (.. | objects | select(.id? == "spaces") | .content.mod) = "sheet-side-counts"
   | (.. | objects | select(.id? == "work") | .children) |= (
       (map({key: .id, value: .}) | from_entries) as $c
       | [($c["work-bottom"] | .window_drag = true), $c["work-body"],
