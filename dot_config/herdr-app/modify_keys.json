@@ -19,6 +19,8 @@
 #   alt-n           in projects: new project ~/workspace/<typed name>. A key
 #                   binding rather than the mod's own key handler, because
 #                   Option+N in the popup's text field would start a ˜ accent.
+#   alt-u           open or copy a URL on the focused terminal's screen, or a
+#                   server it runs (mods/urls); tmux's prefix+u
 # `global` wins over the programs in the terminal, as tmux's root bindings do,
 # so these keys don't reach nvim, Claude Code or a tmux running inside Herdr.
 #
@@ -36,7 +38,8 @@ jq --indent 2 '.global += {
   "alt-t": "tab.new",
   "alt-r": "tab.rename",
   "alt-e": "tab.close",
-  "alt-f": "mod.open:projects"
+  "alt-f": "mod.open:projects",
+  "alt-u": "mod.open:urls"
 } | .["mod:projects"] += {
   "alt-n": "projects.new"
 }'
