@@ -146,6 +146,16 @@ omarchy pkg add nextcloud-client
 # Element, the Matrix client, from Arch's extra repo (the Mac uses the cask).
 omarchy pkg add element-desktop
 
+# Herdr desktop app (herdr.dev; the Mac uses the herdr-app cask). Upstream's
+# installer, not the AUR: the herdr-app* packages there are community-built.
+# It checks the download's SHA-256, puts the app in ~/.local/share/herdr-app
+# with a launcher entry and `herdr-app` in ~/.local/bin, and installs
+# herdr-core (`hc`) beside it. The app updates itself and the core from then
+# on, and the installer replaces the app on every run, hence the guard.
+if [ ! -x "$HOME/.local/bin/herdr-app" ]; then
+    curl -fsSL https://releases.herdr.dev/app/install.sh | sh
+fi
+
 # Sudoless Docker: join the docker group, which is root-equivalent (any process
 # of mine can `docker run -v /:/host`). Omarchy leaves it off by default; I
 # accept the trade-off on my own dev laptop. Same steps as

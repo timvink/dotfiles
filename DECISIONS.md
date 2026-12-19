@@ -48,6 +48,8 @@ Ported:
 - Netbird mesh VPN (private machines), no Tailscale.
 - Nextcloud desktop client (homelab), started at login in the tray. Account
   and sync folders are set up by hand in the app, as on the Mac.
+- Herdr desktop app with herdr-core, from upstream's installer (not the
+  community-built AUR packages). It updates itself afterwards.
 - Docker: Omarchy's (base package, socket-activated). Sudoless via the docker
   group, which is root-equivalent; accepted on my own laptop. No Podman.
   Published ports bind to 127.0.0.1 by default (daemon.json `ip`), since

@@ -57,6 +57,9 @@ CASKS=(
     signal
     whatsapp
     element # Matrix client
+    # Herdr desktop app (herdr.dev), not the `herdr` TUI formula. The app
+    # offers to install herdr-core (`hc`) on first launch and keeps it current.
+    herdr-app
 )
 
 # Trust the netbird tap so brew loads its (third-party) cask/formula
