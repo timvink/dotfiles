@@ -2,30 +2,54 @@
 // (mods/sheet-side-counts) asks it when the space you're in lives there, and
 // its machine heading's Wake opens it already waking (props.start). Enter
 // runs ~/.local/bin/herdr-wake, which wakes the machine if it sleeps (the
-// Legion) and reconnects Herdr. It stays until Herdr has that machine's
-// spaces again, as closing it would stop the wait, and it closes by itself
-// when the machine comes back unasked. Esc closes it.
+// Legion) and reconnects Herdr. It closes once Herdr has that machine's spaces
+// again, also when it came back unasked, and gets out of the way when you go
+// to a space elsewhere, as Esc does. A wake carries on without it (an exec
+// outlives its dialog), and a dialog opened meanwhile shows that wake.
 
 import { View, div, svg } from "gpui-kit";
 import { v_flex, h_flex } from "gpui-base";
-import { machines, exec, props, closeOverlay, theme } from "herdr";
+import { machines, spaces, exec, props, closeOverlay, theme } from "herdr";
 
 const ready = (m) => machines().find((x) => x.name === m)?.layout === "ready";
+const shown = () => spaces().find((s) => s.active);
+
+// When each machine's last wake began: module state, so every copy sees it,
+// also after the one that started it closed.
+const began = new Map();
+const LONG = 150000; // herdr-wake itself waits up to 120 s
 
 export default class Wake extends View {
   init(_props, cx) {
     this.handle = cx.focus_handle();
     this.handle.focus();
-    cx.timer.every(500, () => {
-      if (ready(props().machine)) closeOverlay(props().overlay);
-    });
-    if (props().start) this.wake(cx);
+    this.space = shown()?.id;
+    cx.timer.every(500, (cx) => this.tick(cx));
+    if (Date.now() - (began.get(props().machine) ?? 0) < LONG) this.waking = true;
+    else if (props().start) this.wake(cx);
+  }
+
+  tick(cx) {
+    const { machine, overlay } = props();
+    if (ready(machine)) return closeOverlay(overlay);
+    const s = shown();
+    if (s?.id !== this.space) {
+      this.space = s?.id;
+      if ((s?.machine ?? null) !== machine) return closeOverlay(overlay);
+    }
+    // Showing a wake another copy started: give up when herdr-wake would have.
+    if (this.waking && !this.mine && Date.now() - (began.get(machine) ?? 0) >= LONG) {
+      this.waking = false;
+      this.error = "It didn't come back in time.";
+      cx.notify();
+    }
   }
 
   wake(cx) {
     if (this.waking) return;
-    this.waking = true;
+    this.waking = this.mine = true;
     this.error = null;
+    began.set(props().machine, Date.now());
     cx.notify();
     cx.spawn(async (cx) => {
       const r = await exec("sh", ["-c", '"$HOME/.local/bin/herdr-wake" "$1"', "sh", props().machine], { timeout: 180000 })
@@ -33,7 +57,8 @@ export default class Wake extends View {
       // Woken: the timer closes the dialog once Herdr has its spaces.
       if (r.code !== 0) {
         this.error = r.stderr.trim().split("\n").pop() || `herdr-wake exited with ${r.code}`;
-        this.waking = false;
+        this.waking = this.mine = false;
+        began.delete(props().machine);
       }
       cx.notify();
     });
@@ -44,7 +69,7 @@ export default class Wake extends View {
     const m = props().machine;
     const title = this.waking ? `Waking ${m}…` : this.error ? `Couldn't wake ${m}` : `Wake ${m}?`;
     const body = this.waking
-      ? "Up to two minutes. Its terminals come back as they were."
+      ? "Up to two minutes. Its terminals come back as they were; closing this doesn't stop it."
       : this.error ?? `Herdr can't reach ${m}: it's asleep or offline. Its terminals come back as they were.`;
     const hint = this.waking ? "esc close" : this.error ? "↵ try again   esc close" : "↵ wake   esc not now";
     return v_flex()
