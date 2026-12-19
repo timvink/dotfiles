@@ -124,6 +124,9 @@ install_if_changed 755 /usr/local/libexec/legion-autosuspend <<'EOF' || true
 #   - keyboard/mouse input in the last 5 min (hypridle flag absent)
 #   - an ssh session started (~/.ssh/rc stamp) or typed in (pty atime)
 #   - output in any tmux window, or an agent in the `running` state
+#   - an agent working in a Herdr terminal here (herdr-core; a shell has no
+#     status, so open shells don't count, and other machines' terminals,
+#     addressed <machine>/t<n>, are left out)
 #   - a homelab Immich ML request (the immich-ml container's access log)
 #   - 5-minute load average above 1 (builds, containers)
 # The clock restarts after a resume or boot, so a freshly woken laptop isn't
@@ -173,6 +176,16 @@ if [ -z "$reason" ]; then
         [ "${agent:-}" = running ] && { reason="agent running"; break; }
         [ "${activity:-0}" -ge "$recent" ] && { reason="tmux output"; break; }
     done <<< "$tmux_info"
+fi
+if [ -z "$reason" ] && pgrep -u "$uid" -f 'herdr-core serve' >/dev/null; then
+    # Only while the core runs: an hc command would otherwise start one.
+    home=$(getent passwd "$USER_NAME" | cut -d: -f6)
+    if timeout 10 runuser -u "$USER_NAME" -- env HOME="$home" XDG_RUNTIME_DIR="/run/user/$uid" \
+            "$home/.local/bin/herdr-core" ls --json 2>/dev/null \
+        | jq -e 'any(.terminals[]; (.address | contains("/") | not) and .status == "working")' >/dev/null
+    then
+        reason="herdr agent working"
+    fi
 fi
 if [ -z "$reason" ] && docker logs --since 6m immich-ml 2>&1 | grep -q 'POST /predict'; then
     reason="immich-ml request"
