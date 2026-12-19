@@ -12,6 +12,9 @@
 #   alt-j / alt-k   next / previous space
 #   alt-t           new tab (starts in the focused terminal's folder)
 #   alt-r           rename the tab (Herdr asks for the name)
+#   alt-e           close the tab, as cmd-w does. Unlike tmux's alt-e
+#                   (tmux-pane-close) it ends a running agent or a draft
+#                   without asking; Herdr asks only for the space's last tab.
 #   alt-f           projects: switch to a space or open a project (mods/projects)
 #   alt-n           in projects: new project ~/workspace/<typed name>. A key
 #                   binding rather than the mod's own key handler, because
@@ -32,6 +35,7 @@ jq --indent 2 '.global += {
   "alt-k": "space.prev",
   "alt-t": "tab.new",
   "alt-r": "tab.rename",
+  "alt-e": "tab.close",
   "alt-f": "mod.open:projects"
 } | .["mod:projects"] += {
   "alt-n": "projects.new"
