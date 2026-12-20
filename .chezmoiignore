@@ -237,13 +237,15 @@ remove-devbox-browser-cruft_linux.sh
 !.config/tmux/tmux.conf
 # Herdr: the tmux keys merged into its keymap, the alt+f projects picker, the
 # alt+u URL picker, the tabs-below layout, and settings.json, which picks the
-# Omarchy theme (see the themed template below) and mutes sounds.
+# Omarchy theme (see the themed template below) and mutes sounds, and
+# AGENTS.local.md, which points agents at this repo.
 # Gated like the ignore line above, because these excludes would otherwise win
 # over it.
 {{ if stat (joinPath .chezmoi.homeDir ".config/herdr-app/keys.json") }}
 !.config/herdr-app
 !.config/herdr-app/keys.json
 !.config/herdr-app/settings.json
+!.config/herdr-app/AGENTS.local.md
 !.config/herdr-app/layouts
 !.config/herdr-app/layouts/tabs-below.json
 !.config/herdr-app/mods
