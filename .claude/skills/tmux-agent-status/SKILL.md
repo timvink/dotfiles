@@ -271,7 +271,8 @@ re-sources `~/.tmux.conf`. Never hard-code a hex colour: add a `@thm_*` option.
 ## Lid-close sleep guard (macOS)
 
 `@agent_state` has a second consumer: `~/.local/bin/agent-sleep-guard` keeps the
-Mac awake through a **lid close** while any window is `running`, then lets it
+Mac awake through a **lid close** while any window is `running` (or any local
+Herdr terminal is `working`, read via `hc ls` only while herdr-core runs), then lets it
 sleep once the last one finishes. Closing the lid is a forced sleep, so the
 `caffeinate -i` that Claude Code spawns while it works — which is enough for
 idle sleep — doesn't survive it; the only knob that does is pmset's undocumented

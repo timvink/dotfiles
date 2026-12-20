@@ -12,15 +12,17 @@
 # invocations below and nothing else.
 #
 # Run every 30s by the com.timvink.agent-sleep-guard LaunchAgent. Each tick:
-# count tmux windows whose @agent_state is "running" (the blue ● set by the
-# Claude/Codex lifecycle hooks — same signal as tmux-agent-count) and hold or
-# release disablesleep to match. It polls continuously rather than reacting to
+# count working agents and hold or release disablesleep to match. Two sources,
+# summed: tmux windows whose @agent_state is "running" (the blue ● set by the
+# Claude/Codex lifecycle hooks — same signal as tmux-agent-count), and Herdr
+# terminals on this Mac whose status is "working" (other machines' terminals,
+# addressed <machine>/t<n>, keep their own machine awake, not this one). It polls continuously rather than reacting to
 # the lid because there is no usable lid-close hook: the hold has to already be
 # in place at the moment the lid shuts.
 #
-# Counts ONLY "running", deliberately. A "needs-input" (red ●) agent is blocked
-# on a prompt and will never finish on its own, so holding the machine awake
-# for it just cooks the laptop in your bag for nothing.
+# Counts ONLY "running"/"working", deliberately. A "needs-input" or "blocked"
+# agent waits on a prompt and will never finish on its own, so holding the
+# machine awake for it just cooks the laptop in your bag for nothing.
 #
 # Three guards, because a stuck hold means a hot, flat MacBook:
 #   GRACE_MIN     after the LAST running agent finishes, keep the hold this
@@ -76,13 +78,13 @@ log() { printf '%s  %s\n' "$(date '+%Y-%m-%d %H:%M:%S')" "$*"; }
 # reporting zero agents forever. Keep in sync with dot_zshenv.
 export TMUX_TMPDIR="${TMUX_TMPDIR:-$HOME/.cache/tmux}"
 
-# Resolve tmux by absolute path, for the same reason: launchd hands an agent a
-# bare PATH=/usr/bin:/bin:/usr/sbin:/sbin, which does NOT include the Homebrew
+# Resolve binaries by absolute path, for the same reason: launchd hands an agent
+# a bare PATH=/usr/bin:/bin:/usr/sbin:/sbin, which does NOT include the Homebrew
 # prefix where tmux lives. Both prefixes are listed so this works on Apple
 # Silicon and Intel.
-find_tmux() {
+find_bin() {
     local c
-    for c in "$(command -v tmux 2>/dev/null)" /opt/homebrew/bin/tmux /usr/local/bin/tmux; do
+    for c in "$(command -v "$1" 2>/dev/null)" "/opt/homebrew/bin/$1" "/usr/local/bin/$1"; do
         if [ -n "$c" ] && [ -x "$c" ]; then printf '%s' "$c"; return 0; fi
     done
     return 1
@@ -137,21 +139,37 @@ battery_under_floor() {
     [ -n "${pct:-}" ] && [ "$pct" -lt "$BATT_FLOOR" ]
 }
 
-# A missing tmux BINARY is a broken install, not an idle machine — say so once
+running=0
+sources=0
+if tmux_bin=$(find_bin tmux); then
+    sources=$((sources + 1))
+    # Same one-liner as tmux-agent-count. No tmux server is normal: 0.
+    n=$("$tmux_bin" list-windows -a -F "#{@agent_state}" 2>/dev/null | grep -c '^running$')
+    running=$((running + ${n:-0}))
+fi
+hc_bin="$HOME/.local/bin/hc"
+if [ -x "$hc_bin" ] && jq_bin=$(find_bin jq); then
+    sources=$((sources + 1))
+    # Only while the core runs: hc would otherwise start one. On the Mac the
+    # core runs as `herdr-core --hc-launchd`, on Linux as `herdr-core serve`.
+    # -a: by default pgrep skips its own ancestors, and a hand run from a Herdr
+    # terminal descends from the core.
+    if pgrep -aq -u "$(id -u)" -f 'herdr-core (serve|--hc-launchd)'; then
+        n=$("$hc_bin" ls --json 2>/dev/null | "$jq_bin" '[.terminals[] | select((.address | contains("/") | not) and .status == "working")] | length' 2>/dev/null)
+        running=$((running + ${n:-0}))
+    fi
+fi
+
+# Neither tmux nor Herdr is a broken install, not an idle machine — say so once
 # (a marker keeps it out of every 30s tick) rather than silently reporting zero
-# agents forever. A missing tmux SERVER is different and perfectly normal: it
-# yields 0 below and the Mac sleeps, which is correct.
-no_tmux="$state_dir/no-tmux"
-if ! tmux_bin=$(find_tmux); then
-    [ -e "$no_tmux" ] || { log "FAILED  no tmux binary on PATH or in the usual Homebrew prefixes — guard is inert"; : > "$no_tmux"; }
-    release "cannot read agent state without tmux"
+# agents forever.
+no_source="$state_dir/no-source"
+if [ "$sources" -eq 0 ]; then
+    [ -e "$no_source" ] || { log "FAILED  found neither tmux nor Herdr (hc + jq) — guard is inert"; : > "$no_source"; }
+    release "cannot read agent state without tmux or Herdr"
     exit 0
 fi
-rm -f "$no_tmux"
-
-# Same one-liner as tmux-agent-count.
-running=$("$tmux_bin" list-windows -a -F "#{@agent_state}" 2>/dev/null | grep -c '^running$')
-running=${running:-0}
+rm -f "$no_source"
 
 now=$(date +%s)
 
