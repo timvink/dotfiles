@@ -5,9 +5,9 @@ description: Wait for another agent session in Herdr or tmux, or send it an expl
 
 # Coordinate agent sessions
 
-Inside tmux (`$TMUX_PANE` set), use the tmux section. In a Herdr terminal
-(`$HC_TERMINAL_ID` set), use the Herdr section; `hc --skill` is its full
-manual. Elsewhere this workflow is unavailable.
+Inside tmux (`$TMUX_PANE` set), use the tmux section. Otherwise, wherever `hc`
+runs (best from a Herdr terminal, where `$HC_TERMINAL_ID` is your address), use
+the Herdr section; `hc --skill` is its full manual.
 
 Send a handoff only when the user requested it. Verify the target hosts the
 intended agent first: a send also types into bare shells, where prose could
@@ -38,6 +38,7 @@ current one.
 Wait with `hc wait <t>`, one call per tool call and never in a loop or with
 sleep: it returns when the turn ends, blocks, errors or the program exits.
 `reason: timeout` (default 180 s) is a check-in; wait again in a new call.
+`reason: message` means a message to you arrived: end the call to receive it.
 `hc read --lines 100 <t>` shows its screen and recent history.
 
 Send with `hc send <t> 'From API session: tests pass; migration is ready in db/migrations/. Continue with the backfill.'`.
