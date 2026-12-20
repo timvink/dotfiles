@@ -43,8 +43,10 @@ to prop up the signal, which taxes every agent's writing.
   `agent-state`): SessionStart → none, UserPromptSubmit/PreToolUse/PostToolUse →
   running, PermissionRequest → needs-input, Stop → done. It has no SessionEnd,
   so the shell prompt reaper (zsh precmd, or bash PROMPT_COMMAND on Omarchy)
-  clears the dot when the prompt returns. Codex
-  0.162 has no OSC 7501 support; when it ships, it can move behind the shim too.
+  clears the dot when the prompt returns. Codex >= 0.166 also emits OSC 7501
+  itself, unprobed, on any tty (Herdr reads it natively; tmux drops it). The
+  hooks stay for tmux: they also feed `@codex_session_id` for resurrect. 0.166
+  reports no status while its startup dialogs (trust, model migration) are up.
   `agent-state` ignores a Codex hook unless the pane's foreground command is
   `codex`/`codex-*`: a `codex exec` that Claude runs (a review) inherits Claude's
   `TMUX_PANE`, and its hooks used to turn a busy Claude tab to `done`/`idle`
@@ -66,8 +68,10 @@ to prop up the signal, which taxes every agent's writing.
   → `done`, `session_shutdown` → `none`. Settled, not `agent_end` — pi may
   auto-retry, auto-compact or drain queued follow-ups after a run ends, and
   only settled means it won't. No red (pi exposes no permission-prompt event)
-  and no OSC 7501; the zsh precmd reaper is the backstop for an exit that
-  fires nothing, same as for Codex.
+  in tmux; the zsh precmd reaper is the backstop for an exit that fires
+  nothing, same as for Codex. pi >= 1.1 reports OSC 7501 itself (blocked
+  included) once the terminal answers its probe: Herdr does, tmux doesn't, so
+  the extension is for tmux only.
 
 A companion `@agent_note` window option carries **what** the agent is doing, since
 the dot only says whether it is doing anything — five working agents are five

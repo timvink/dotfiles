@@ -44,8 +44,9 @@
  *
  * Verified against Claude Code 2.1.295: idle at startup, working (with a msg),
  * blocked kind=permission / kind=question, done, idle on an ESC interrupt, one
- * child record per background subagent cleared when it finishes. Codex (0.162)
- * does not speak OSC 7501 yet; it keeps its hooks.
+ * child record per background subagent cleared when it finishes. Codex (>= 0.166)
+ * and pi (>= 1.1) report OSC 7501 too, which Herdr reads directly; in tmux they
+ * keep their hooks/extension, which also record Codex's resurrect session id.
  *
  * Built by .chezmoiscripts/run_onchange_after_build-agent-pty.sh.tmpl.
  */

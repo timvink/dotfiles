@@ -20,6 +20,9 @@
 // needs-input stays reserved for the agents that can report it. The zsh precmd
 // reaper covers the exit-that-fires-nothing case, exactly as it does for Codex.
 //
+// Herdr needs none of this: pi >= 1.1 reports its state over OSC 7501 itself,
+// but only to a terminal that answers the protocol's probe, which tmux doesn't.
+//
 // Outside tmux every call is a no-op inside agent-state itself; the TMUX_PANE
 // check here just saves the spawn. Fire-and-forget: a failed tmux call must
 // never surface as an error inside pi.
