@@ -3,7 +3,8 @@
 # the active tab hangs from the terminal above it (rounded at the bottom, its
 # feet at the top), and the bar's buttons sit at its top edge. The traffic
 # lights stay at the window's top, so the bar leaves no room for them. A tab
-# running a server shows its ports (ports.js), lighter green on the active tab.
+# running a server shows its ports (ports.js): green, and on the active tab
+# lighter (tmux's green tint), or darker on a light sheet so it still reads.
 # Rebuilt from Herdr's copy on each apply, so Herdr's fixes carry over. If a
 # line this changes is gone, the last generated file stays and a warning says so.
 
@@ -35,5 +36,5 @@ sed -e 's/const lightsPadding = w?\.platform/const lightsPadding = false \&\& w?
 import { trackPorts } from "./ports.js";' \
   -e 's/this\.shown = shown;/& trackPorts(this, shown, cx);/' \
   -e 's/\.child(div()\.min_w(0)\.max_w(170)\.truncate()\.child(name))/&\
-        .when(!squeeze \&\& Boolean(this.ports?.get(c.id)), el => el.child(div().flex_none().text_color(c.active ? mix(t.ansi2, ink, 0.35) : t.ansi2).child(this.ports.get(c.id))))/' \
+        .when(!squeeze \&\& Boolean(this.ports?.get(c.id)), el => el.child(div().flex_none().text_color(c.active ? mix(t.ansi2, sheetInk ?? (settings().dark ? "#ffffff" : "#000000"), 0.4) : t.ansi2).child(this.ports.get(c.id))))/' \
   "$src"
