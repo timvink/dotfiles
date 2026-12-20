@@ -54,7 +54,10 @@ Ported:
   Alt+u the URL picker (once Herdr has run and written its own keys.json).
   The homelab is added as a Herdr machine once herdr-core is installed, as
   on the Mac. The tabs-below layout comes along; pick it in Settings > Look,
-  as on the Mac.
+  as on the Mac. Herdr wears the Omarchy theme, which Omarchy itself writes
+  to themes/omarchy.json on every switch; settings.json makes it the default,
+  and my copy of Omarchy's herdr-app.json template swaps the agent colours to
+  blue working and yellow done, as in tmux. No hook of my own, unlike tmux.
 - Docker: Omarchy's (base package, socket-activated). Sudoless via the docker
   group, which is root-equivalent; accepted on my own laptop. No Podman.
   Published ports bind to 127.0.0.1 by default (daemon.json `ip`), since

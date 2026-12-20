@@ -16,6 +16,13 @@
 # leaves the keys in the live file: apply once with del(.colors.working,
 # .colors.done) to undo.
 #
+# Omarchy: Herdr wears the Omarchy theme instead. Omarchy writes it to
+# themes/omarchy.json on every theme switch, from my template
+# (~/.config/omarchy/themed/herdr-app.json.tpl), which takes working and done
+# from the theme's own blue and yellow. So no hex override there (it would beat
+# the theme), and theme "omarchy" is the default for layouts without their own;
+# a pick in Settings > Look still wins.
+#
 # sounds.enabled false: no sound when an agent needs me or finishes unseen;
 # the colours in the sidebar, tabs and projects picker carry that already.
 #
@@ -25,5 +32,9 @@
 set -eu
 
 jq --indent 2 '.option_as_alt = "left"
+{{- if eq (includeTemplate "machine" .) "omarchy" }}
+  | .theme = "omarchy" | del(.colors.working, .colors.done)
+{{- else }}
   | .colors += {"working": "#76a8ff", "done": "#e5c07b"}
+{{- end }}
   | .sounds.enabled = false'
