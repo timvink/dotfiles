@@ -106,6 +106,11 @@ export function ellipsize(url, max) {
   return `${head}…${url.slice(-tail)}`;
 }
 
+// ps, a blank line, then the listening sockets with their pids: ss where it
+// exists (Linux), else lsof (macOS). Each lists only my own processes' pids.
+// Also run by sheet-tabs-below, for the ports on its tabs.
+export const LISTENERS = "ps -A -o pid= -o ppid=; echo; if command -v ss >/dev/null 2>&1; then ss -Hltnp; else lsof -nP -iTCP -sTCP:LISTEN -F pcn; fi";
+
 // Listening TCP ports inside the process tree under `root`, from LISTENERS'
 // output: `ps` (pid ppid), a blank line, then `ss -Hltnp` or `lsof -F pcn`.
 // One row per port, owned by the process nearest the root (a reloader rather

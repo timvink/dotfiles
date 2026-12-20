@@ -2,7 +2,8 @@
 # Herdr's tab bar (mods/sheet-tabs) turned upside down for layouts/tabs-below:
 # the active tab hangs from the terminal above it (rounded at the bottom, its
 # feet at the top), and the bar's buttons sit at its top edge. The traffic
-# lights stay at the window's top, so the bar leaves no room for them.
+# lights stay at the window's top, so the bar leaves no room for them. A tab
+# running a server shows its ports (ports.js), lighter green on the active tab.
 # Rebuilt from Herdr's copy on each apply, so Herdr's fixes carry over. If a
 # line this changes is gone, the last generated file stays and a warning says so.
 
@@ -13,7 +14,9 @@ src="$HOME/.config/herdr-app/mods/sheet-tabs/main.js"
 
 for text in 'const lightsPadding = w?.platform' 'mods/sheet-tabs/foot-' \
   '.absolute().bottom(0)' '.rounded_t(9)' '.self_end()' \
-  'id("tab-scroll").h_full().items_end()' 'openOverlay({ mod: "sheet-tabs",'; do
+  'id("tab-scroll").h_full().items_end()' 'openOverlay({ mod: "sheet-tabs",' \
+  'from "./sidebar.js";' 'this.shown = shown;' 'function mix(background, foreground, weight)' \
+  '.child(div().min_w(0).max_w(170).truncate().child(name))'; do
   if ! grep -qF -- "$text" "$src"; then
     echo "herdr sheet-tabs-below: Herdr's sheet-tabs has no '$text'; keeping the last one" >&2
     cat
@@ -28,4 +31,9 @@ sed -e 's/const lightsPadding = w?\.platform/const lightsPadding = false \&\& w?
   -e 's/\.self_end()/.self_start()/g' \
   -e 's/id("tab-scroll")\.h_full()\.items_end()/id("tab-scroll").h_full().items_start()/' \
   -e 's/openOverlay({ mod: "sheet-tabs",/openOverlay({ mod: "sheet-tabs-below",/' \
+  -e '/from "\.\/sidebar\.js";/a\
+import { trackPorts } from "./ports.js";' \
+  -e 's/this\.shown = shown;/& trackPorts(this, shown, cx);/' \
+  -e 's/\.child(div()\.min_w(0)\.max_w(170)\.truncate()\.child(name))/&\
+        .when(!squeeze \&\& Boolean(this.ports?.get(c.id)), el => el.child(div().flex_none().text_color(c.active ? mix(t.ansi2, ink, 0.35) : t.ansi2).child(this.ports.get(c.id))))/' \
   "$src"

@@ -25,13 +25,10 @@
 import { View, div } from "gpui-kit";
 import { v_flex, h_flex, ScrollHandle } from "gpui-base";
 import { focused, terminals, panes, terminalRows, exec, notify, theme, settings, props, closeOverlay, nextCommand, checking } from "herdr";
-import { screenLines, joinAppWrapped, findUrls, newestFirst, ellipsize, servers } from "./urls.js";
+import { screenLines, joinAppWrapped, findUrls, newestFirst, ellipsize, LISTENERS, servers } from "./urls.js";
 
 const LETTERS = "abcdefghilmnoprstuvwxz";
 const ROW = 28;
-// ps, a blank line, then the listening sockets with their pids: ss where it
-// exists (Linux), else lsof (macOS). Each lists only my own processes' pids.
-const LISTENERS = "ps -A -o pid= -o ppid=; echo; if command -v ss >/dev/null 2>&1; then ss -Hltnp; else lsof -nP -iTCP -sTCP:LISTEN -F pcn; fi";
 
 // The rows the terminal shows: where it is scrolled to, or its last rows on the
 // alternate screen (vim, Claude Code), where there is no scroll.
