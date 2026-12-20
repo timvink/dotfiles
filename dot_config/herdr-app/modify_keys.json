@@ -10,11 +10,14 @@
 # tmux window):
 #   alt-h / alt-l   previous / next tab
 #   alt-j / alt-k   next / previous space
+#   alt-shift-h / alt-shift-l   move the tab left / right
 #   alt-t           new tab (starts in the focused terminal's folder)
 #   alt-r           rename the tab (Herdr asks for the name)
-#   alt-e           close the tab, as cmd-w does. Unlike tmux's alt-e
-#                   (tmux-pane-close) it ends a running agent or a draft
-#                   without asking; Herdr asks only for the space's last tab.
+#   alt-shift-r     rename the space
+#   alt-e / alt-q   close the tab / space, but not while an agent in it works,
+#                   waits for you or holds an unsent draft, or an nvim has
+#                   unsaved changes (mods/close, as tmux-pane-close and
+#                   tmux-session-close did). cmd-w still closes without asking.
 #   alt-f           projects: switch to a space or open a project (mods/projects)
 #   alt-n           in projects: new project ~/workspace/<typed name>. A key
 #                   binding rather than the mod's own key handler, because
@@ -37,7 +40,11 @@ jq --indent 2 '.global += {
   "alt-k": "space.prev",
   "alt-t": "tab.new",
   "alt-r": "tab.rename",
-  "alt-e": "tab.close",
+  "alt-shift-h": {"command": "tab.move", "args": {"by": -1}},
+  "alt-shift-l": {"command": "tab.move", "args": {"by": 1}},
+  "alt-shift-r": "space.rename",
+  "alt-e": "mod.open:close",
+  "alt-q": "mod.open:close-space",
   "alt-f": "mod.open:projects",
   "alt-u": "mod.open:urls"
 } | .["mod:projects"] += {

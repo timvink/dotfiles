@@ -249,6 +249,10 @@ remove-devbox-browser-cruft_linux.sh
 !.config/herdr-app/layouts
 !.config/herdr-app/layouts/tabs-below.json
 !.config/herdr-app/mods
+!.config/herdr-app/mods/close
+!.config/herdr-app/mods/close/**
+!.config/herdr-app/mods/close-space
+!.config/herdr-app/mods/close-space/**
 !.config/herdr-app/mods/projects
 !.config/herdr-app/mods/projects/**
 !.config/herdr-app/mods/sheet-tabs-below

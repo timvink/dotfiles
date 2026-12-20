@@ -5,10 +5,12 @@
 #
 #   tmux-editor-panes -s <session>    # every pane in the workspace
 #   tmux-editor-panes -p <pane_id>    # one pane
+#   tmux-editor-panes -r <id> <pid>…  # any process trees, named by <id>
 #
-# Shared by the two close paths that must never throw away unsaved work:
-# tmux-session-close (Alt+q, the whole workspace) and tmux-pane-close (Alt+e,
-# one tab). The walk lives here so it exists once.
+# Shared by the close paths that must never throw away unsaved work:
+# tmux-session-close (Alt+q, the whole workspace), tmux-pane-close (Alt+e,
+# one tab), and Herdr's mods/close, which passes its terminals' root pids
+# with -r (run on the terminals' machine). The walk lives here so it exists once.
 #
 # Editors are found by walking each pane's *process tree*, not by reading
 # `pane_current_command` — that names only the foreground job, so an nvim
@@ -25,10 +27,12 @@ set -u
 case "${1:-}" in
   -s) panes=$(tmux list-panes -s -t "=${2:-}" -F '#{pane_id} #{pane_pid}' 2>/dev/null) || exit 0 ;;
   -p) panes=$(tmux display-message -p -t "${2:-}" '#{pane_id} #{pane_pid}' 2>/dev/null) || exit 0 ;;
-  *)  echo "usage: ${0##*/} -s <session> | -p <pane_id>" >&2; exit 2 ;;
+  -r) shift; panes=$(printf '%s %s\n' "$@") ;;
+  *)  echo "usage: ${0##*/} -s <session> | -p <pane_id> | -r <id> <pid>..." >&2; exit 2 ;;
 esac
 
-snapshot=$(ps -axo pid=,ppid=,stat=,comm= 2>/dev/null) || exit 0
+# Exit 1 when ps fails: Herdr's caller must refuse then, not read "no editor".
+snapshot=$(ps -axo pid=,ppid=,stat=,comm= 2>/dev/null) || exit 1
 
 printf '%s\n' "$panes" | while read -r pane root; do
   [ -n "${root:-}" ] || continue
