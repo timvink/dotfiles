@@ -58,6 +58,8 @@ Ported:
   to themes/omarchy.json on every switch; settings.json makes it the default,
   and my copy of Omarchy's herdr-app.json template swaps the agent colours to
   blue working and yellow done, as in tmux. No hook of my own, unlike tmux.
+  agent-resume, from Claude's and Codex's hooks, makes kept terminals reopen
+  their conversation after a reboot, as on the Mac.
 - Docker: Omarchy's (base package, socket-activated). Sudoless via the docker
   group, which is root-equivalent; accepted on my own laptop. No Podman.
   Published ports bind to 127.0.0.1 by default (daemon.json `ip`), since

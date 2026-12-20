@@ -13,6 +13,10 @@
 # hook keys those used are deleted below, so a machine upgrading from the hook
 # era drops them; nothing else owns them.
 #
+# The one hook left, SessionStart, runs agent-resume: it tells a herdr-core
+# terminal how to reopen this conversation after a reboot (OSC 7577; see
+# dot_local/bin/executable_agent-resume). It fires again after /clear and /resume.
+#
 # This is a chezmoi modify_ script: stdin = current target content, stdout
 # = new content. Idempotent.
 
@@ -28,6 +32,7 @@ input=$(cat)
 # Claude Code runs `command` without shell expansion, so a literal ~ or $HOME
 # would not resolve.
 status_cmd="bash $HOME/.claude/statusline-command.sh"
+resume_cmd="$HOME/.local/bin/agent-resume claude"
 
 # Auto-compact earlier than the default. Claude Code normally compacts only at
 # (context window - 13k tokens) — ~99% full on a 1M window, where recall over
@@ -79,6 +84,7 @@ advisor_model=fable
 
 printf '%s' "$input" | jq \
     --arg     statuscmd "$status_cmd" \
+    --arg     resumecmd "$resume_cmd" \
     --arg     autocompactpct "$autocompact_pct" \
     --arg     subagentmodel "$subagent_model" \
     --arg     defaultmode "$default_permission_mode" \
@@ -89,7 +95,7 @@ printf '%s' "$input" | jq \
          .hooks.PreToolUse, .hooks.PostToolUse, .hooks.Notification,
          .hooks.Stop, .hooks.StopFailure, .hooks.SubagentStart,
          .hooks.SubagentStop)
-   | if .hooks == {} then del(.hooks) else . end
+   | .hooks.SessionStart = [{ "hooks": [{ "type": "command", "command": $resumecmd }] }]
    | .statusLine             = { "type": "command", "command": $statuscmd }
    | .env.CLAUDE_AUTOCOMPACT_PCT_OVERRIDE = $autocompactpct
    | .env.CLAUDE_CODE_SUBAGENT_MODEL = $subagentmodel

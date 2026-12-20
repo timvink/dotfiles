@@ -324,6 +324,7 @@ remove-devbox-browser-cruft_linux.sh
 !.local/bin
 !.local/bin/agent-exit
 !.local/bin/agent-note
+!.local/bin/agent-resume
 !.local/bin/agent-seen
 !.local/bin/agent-state
 !.local/bin/codex-subagents

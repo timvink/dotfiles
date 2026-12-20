@@ -1,0 +1,139 @@
+#!/bin/sh
+# agent-resume — tell a herdr-core terminal how to reopen the Claude Code or
+# Codex conversation in it, so a kept Herdr terminal comes back in that
+# conversation after a reboot, logout or core crash instead of as a bare shell.
+#
+#   agent-resume claude|codex   # the agent's hook, {session_id, cwd} on stdin
+#   agent-resume hold <cmd>     # in the recovery shell, before <cmd> runs
+#   agent-resume release        # in the recovery shell, after <cmd> exits
+#
+# It reports over the Program Resume Protocol (OSC 7577,
+# https://www.superlogical.com/rex/docs/build/program-resume), which herdr-core
+# speaks and neither agent does natively yet. The core keeps the latest record
+# per owner pid, drops it when the owner exits or is killed while the terminal
+# lives (a finished conversation stays closed), and runs it in place when the
+# whole terminal is lost. The owner is the agent process; Claude's SessionStart
+# and Codex's SessionStart/UserPromptSubmit hooks re-report after /clear or
+# /resume changes the id.
+#
+# The core closes the terminal when the command exits, so it runs through an
+# interactive shell (aliases, private env) that becomes the login shell after.
+# Codex fires no hook until the next prompt, so a resumed Codex would have no
+# record: the recovery shell holds one for it until the agent reports its own
+# (which drops the hold) or exits.
+#
+# Only the flags of Tim's wrappers (cc, ccc, co) are carried over; an agent
+# started with other flags or env (cca) resumes without them.
+#
+# No-op without OSC7577_TOKEN (not a herdr-core terminal), inside tmux (whose
+# panes tmux-claude-sessions restores), and for agents that are not their
+# terminal's foreground job, such as `claude -p` or `codex exec` run by another
+# agent, which inherit the token. Prints nothing (Claude adds hook output to
+# the conversation) and always exits 0.
+
+token=${OSC7577_TOKEN:-}
+[ -n "$token" ] && [ -z "${TMUX:-}" ] || exit 0
+
+b64() { printf '%s' "$1" | base64 | tr -d '\n'; }
+
+# send <owner pid> <tty> <body after pid and time>
+send() {
+    body="pid=$1:time=$(date +%s):$3"
+    mac=$(printf '%s:%s' "$body" "$token" | { sha256sum 2>/dev/null || shasum -a 256; } | cut -c1-64)
+    printf '\033]7577;%s:mac=%s\033\\' "$body" "$mac" 2>/dev/null > "$2" || true
+}
+
+# report <owner pid> <tty> <cwd> <agent command>
+report() {
+    shell=${SHELL:-/bin/sh}
+    login=
+    [ "$(uname)" = Darwin ] && login=-l # as herdr-core starts shells on macOS
+    self="$HOME/.local/bin/agent-resume"
+    line="$self hold '$4'; $4; $self release; exec $shell $login"
+    send "$1" "$2" "cwd=$(b64 "$3"):argv=$(b64 "$shell"),$(b64 -ic),$(b64 "$line")"
+}
+
+# foreground <pid>: print its tty when it is its terminal's foreground job.
+foreground() {
+    set -- $(ps -o pgid=,tpgid=,tty= -p "$1" 2>/dev/null)
+    [ "$#" -eq 3 ] && [ "$1" = "$2" ] && echo "/dev/$3"
+}
+
+agent=${1:-}
+case "$agent" in
+    hold)
+        case "${2:-}" in '' | *"'"*) exit 0 ;; esac
+        # The recovery shell runs this as its foreground job, so check this one.
+        tty=$(foreground $$) && report "$PPID" "$tty" "$PWD" "$2"
+        exit 0
+        ;;
+    release)
+        tty=$(foreground $$) && send "$PPID" "$tty" "clear=1"
+        exit 0
+        ;;
+    claude | codex) ;;
+    *) exit 0 ;;
+esac
+
+payload=$(cat 2>/dev/null) || exit 0
+sid=$(printf '%s' "$payload" | jq -r '.session_id // empty' 2>/dev/null)
+cwd=$(printf '%s' "$payload" | jq -r '.cwd // empty' 2>/dev/null)
+case "$sid" in '' | *[!A-Za-z0-9-]*) exit 0 ;; esac
+
+# Walk up from the hook to the agent process: Claude's is the pid with an
+# interactive ~/.claude/sessions/<pid>.json (its launch folder is where the
+# transcript lives); Codex's is the outermost codex process.
+owner=
+pid=$PPID
+while [ "${pid:-0}" -gt 1 ]; do
+    args=$(ps -o args= -p "$pid" 2>/dev/null) || break
+    if [ "$agent" = claude ]; then
+        f="$HOME/.claude/sessions/$pid.json"
+        if [ -f "$f" ]; then
+            jq -e '.kind == "interactive"' "$f" >/dev/null 2>&1 || exit 0
+            owner=$pid
+            cwd=$(jq -r '.cwd // empty' "$f" 2>/dev/null)
+            break
+        fi
+    else
+        # The program (or node's script) must be codex, not just an argument.
+        set -- $args
+        case "${1##*/}" in node) shift ;; esac
+        case "${1##*/}" in
+            codex | codex.js) owner=$pid ;;
+            *) [ -n "$owner" ] && break ;;
+        esac
+    fi
+    pid=$(ps -o ppid= -p "$pid" 2>/dev/null | tr -d ' ')
+done
+[ -n "$owner" ] && [ -n "$cwd" ] || exit 0
+tty=$(foreground "$owner") || exit 0
+
+# Rebuild the command from the owner's flags we know (word-split: their
+# values carry no spaces).
+set -- $(ps -o args= -p "$owner" 2>/dev/null)
+flags=
+next=
+for w; do
+    if [ -n "$next" ]; then flags="$flags $next $w"; next=; continue; fi
+    case "$agent:$w" in
+        claude:--dangerously-skip-permissions | claude:--chrome | claude:--model=* | \
+        codex:--yolo | codex:--dangerously-bypass-approvals-and-sandbox | \
+        codex:--no-daemon | codex:--model=* | codex:--profile=*)
+            flags="$flags $w" ;;
+        claude:--model | codex:--model | codex:-m | codex:--profile | codex:-p)
+            next=$w ;;
+        codex:exec | codex:e | codex:review) exit 0 ;;
+    esac
+done
+case "$flags" in *"'"*) exit 0 ;; esac
+case "$agent" in
+    claude) report "$owner" "$tty" "$cwd" "claude$flags --resume $sid" ;;
+    codex) report "$owner" "$tty" "$cwd" "codex$flags resume $sid" ;;
+esac
+
+# The agent's own record now stands; drop a recovery shell's hold, which
+# would otherwise outlive a later /clear or /resume.
+parent=$(ps -o ppid= -p "$owner" 2>/dev/null | tr -d ' ')
+[ -n "$parent" ] && send "$parent" "$tty" "clear=1"
+exit 0

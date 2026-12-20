@@ -1,10 +1,12 @@
 {
   "hooks": {
     "SessionStart": [
-      { "hooks": [ { "type": "command", "command": "$HOME/.local/bin/agent-state none" } ] }
+      { "hooks": [ { "type": "command", "command": "$HOME/.local/bin/agent-state none" },
+                  { "type": "command", "command": "$HOME/.local/bin/agent-resume codex" } ] }
     ],
     "UserPromptSubmit": [
-      { "hooks": [ { "type": "command", "command": "$HOME/.local/bin/agent-state running" } ] }
+      { "hooks": [ { "type": "command", "command": "$HOME/.local/bin/agent-state running" },
+                  { "type": "command", "command": "$HOME/.local/bin/agent-resume codex" } ] }
     ],
     "PreToolUse": [
       { "matcher": ".*", "hooks": [ { "type": "command", "command": "$HOME/.local/bin/agent-state running" } ] }

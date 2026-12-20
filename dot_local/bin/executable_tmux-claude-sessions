@@ -6,6 +6,8 @@
 #   tmux-claude-sessions before-restore # resurrect @resurrect-hook-pre-restore-all
 #   tmux-claude-sessions restore   # resurrect @resurrect-hook-post-restore-all
 #
+# Herdr terminals do this through herdr-core instead: see agent-resume.
+#
 # Source of truth: every running interactive Claude Code writes
 # ~/.claude/sessions/<pid>.json with its current sessionId (kept up to date
 # across /clear and /resume), its cwd, and "tmux": "<session>:@<window>.%<pane>".
