@@ -89,7 +89,10 @@ while [ "${pid:-0}" -gt 1 ]; do
     args=$(ps -o args= -p "$pid" 2>/dev/null) || break
     if [ "$agent" = claude ]; then
         f="$HOME/.claude/sessions/$pid.json"
-        if [ -f "$f" ]; then
+        set -- $args
+        if [ "${1##*/}" = claude ] || [ -f "$f" ]; then
+            # The nearest Claude is the hook's own; a `claude -p` has no
+            # interactive file, and must not stamp its id on the Claude above.
             jq -e '.kind == "interactive"' "$f" >/dev/null 2>&1 || exit 0
             owner=$pid
             cwd=$(jq -r '.cwd // empty' "$f" 2>/dev/null)
