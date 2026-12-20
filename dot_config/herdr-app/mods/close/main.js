@@ -6,14 +6,15 @@
 //   - an agent's prompt holds an unsent draft;
 //   - an nvim or vim is suspended (Ctrl+Z), or is still open after one polite
 //     :qa, which unsaved changes refuse.
-// Clicking the toast closes it anyway. Idle agents and shells just close.
+// For a draft, clicking the toast closes it anyway. Idle agents and shells
+// just close.
 //
 // An invisible popup: a key can only open a mod (`<mod>.<command>` reaches
 // shown copies only), and the copy closes itself when done. Pressing the key
 // again while it checks closes it too, which stops the check.
 
 import { View, div } from "gpui-kit";
-import { focused, spaces, panes, agents, terminals, terminalRows, exec, run, notify, props, closeOverlay, checking } from "herdr";
+import { focused, spaces, panes, agents, terminals, terminalRows, exec, readTextFile, home, run, notify, props, closeOverlay, checking } from "herdr";
 
 // Swallows a held key: closing a tab shows the next one, so key repeat would
 // walk along the tab bar closing idle shells. tmux had the same 1 s debounce.
@@ -23,13 +24,16 @@ let last = 0;
 const machineOf = (address) => (address.includes("/") ? address.slice(0, address.indexOf("/")) : null);
 
 // Terminals holding an nvim or vim, foreground or suspended, found by process
-// tree as tmux did (~/.local/bin/tmux-editor-panes -r), on each machine.
+// tree as tmux did, on each terminal's machine. This Mac's copy of
+// tmux-editor-panes runs there as text, so a machine that hasn't applied its
+// newer -r yet still gets it.
 async function editors(list) {
   const found = [];
+  const script = await readTextFile(`${home()}/.local/bin/tmux-editor-panes`);
   const byMachine = Map.groupBy(list, (t) => machineOf(t.address));
   for (const [machine, ts] of byMachine) {
     const pairs = ts.flatMap((t, i) => [String(i), String(t.pid)]);
-    const r = await exec("sh", ["-c", '"$HOME/.local/bin/tmux-editor-panes" -r "$@"', "sh", ...pairs], { on: machine, timeout: 10000 });
+    const r = await exec("bash", ["-c", script, "tmux-editor-panes", "-r", ...pairs], { on: machine, timeout: 10000 });
     if (r.code !== 0) throw new Error(`tmux-editor-panes failed on ${machine ?? "this computer"}: ${r.stderr.trim() || `exit ${r.code}`}`);
     for (const line of r.stdout.split("\n").filter(Boolean)) {
       const [i, suspended] = line.split("\t");
@@ -52,8 +56,11 @@ async function hasDraft(term, cx) {
   let cursor;
   try {
     run("terminal.select", { terminal: address });
-    await cx.sleep(150); // the selection reaches terminals() a moment later
-    cursor = terminals().find((t) => t.address === address)?.selection?.end;
+    // The selection reaches terminals() a moment later.
+    for (let i = 0; i < 10 && !cursor; i++) {
+      await cx.sleep(100);
+      cursor = terminals().find((t) => t.address === address)?.selection?.end;
+    }
   } finally {
     run("terminal.clear_selection", { terminal: address });
   }
@@ -73,7 +80,9 @@ async function hasDraft(term, cx) {
   return /\S/.test(text) && !(cursor.row === from + at && cursor.col === 2);
 }
 
-// Why the tab or space must stay open, or null.
+// Why the tab or space must stay open, or null: { why, tab (where), force
+// (a click on the toast may close anyway: only where the check may be wrong;
+// cmd-w closes regardless) }.
 async function blocker(scope, id, cx) {
   const tabs = scope === "tab" ? spaces().flatMap((s) => s.tabs).filter((t) => t.id === id) : spaces().find((s) => s.id === id)?.tabs ?? [];
   const tabName = (tab) => tabs.find((t) => t.id === tab)?.name;
@@ -82,8 +91,8 @@ async function blocker(scope, id, cx) {
 
   for (const a of agents()) {
     if (!mine(a.tab)) continue;
-    if (a.status === "working") return `${a.program.name} is working${where(a.tab)}`;
-    if (a.status === "blocked") return `${a.program.name} is waiting for you${where(a.tab)}`;
+    if (a.status === "working") return { why: `${a.program.name} is working${where(a.tab)}`, tab: a.tab };
+    if (a.status === "blocked") return { why: `${a.program.name} is waiting for you${where(a.tab)}`, tab: a.tab };
   }
 
   const all = terminals();
@@ -92,12 +101,12 @@ async function blocker(scope, id, cx) {
     .map((p) => ({ ...all.find((t) => t.address === p.terminal), tab: p.tab }))
     .filter((t) => t.address && t.pid);
   for (const t of list) {
-    if (t.program?.agent && (await hasDraft(t, cx))) return `unsent draft in ${t.program.name}'s prompt${where(t.tab)}`;
+    if (t.program?.agent && (await hasDraft(t, cx))) return { why: `unsent draft in ${t.program.name}'s prompt${where(t.tab)}`, tab: t.tab, force: true };
   }
 
   let open = await editors(list);
   const suspended = open.find((e) => e.suspended);
-  if (suspended) return `nvim is suspended${where(suspended.term.tab)}: fg, then quit it`;
+  if (suspended) return { why: `nvim is suspended${where(suspended.term.tab)}: fg, then quit it`, tab: suspended.term.tab };
   if (!open.length) return null;
   // One :qa each, never twice, as in tmux: with unsaved changes nvim asks
   // (`confirm`) and stays, and a second :qa would answer that dialog. Escape
@@ -110,7 +119,7 @@ async function blocker(scope, id, cx) {
     await cx.sleep(250);
     open = await editors(list);
   }
-  return open.length ? `unsaved changes in nvim${where(open[0].term.tab)}` : null;
+  return open.length ? { why: `unsaved changes in nvim${where(open[0].term.tab)}`, tab: open[0].term.tab } : null;
 }
 
 export default class Close extends View {
@@ -121,15 +130,19 @@ export default class Close extends View {
     const id = props().id ?? focused()?.[scope]; // props().id: a given one, as a test passes
     if (!id || Date.now() - last < 1000) return closeOverlay(overlay);
     last = Date.now();
-    const title = `${scope === "tab" ? "Tab" : "Space"} kept open (click closes it)`;
-    const anyway = { name: `${scope}.close`, args: { id, confirmed: true } };
+    const what = `${scope === "tab" ? "Tab" : "Space"} kept open`;
+    const close = { name: `${scope}.close`, args: { id, confirmed: true } };
+    const keep = (body, level, force) =>
+      notify({ title: force ? `${what} (click closes it)` : what, body, level, action: force ? close : undefined });
     cx.spawn(async (cx) => {
       try {
-        const why = await blocker(scope, id, cx);
-        if (why) notify({ title, body: why, level: "warning", action: anyway });
-        else run(anyway.name, anyway.args);
+        const b = await blocker(scope, id, cx);
+        if (!b) return run(close.name, close.args);
+        // Show the tab that holds it up, as tmux did, if the space is shown.
+        if (scope === "space" && spaces().find((s) => s.id === id)?.active) run("tab.select", { id: b.tab });
+        keep(b.why, "warning", b.force);
       } catch (e) {
-        notify({ title, body: `couldn't check it: ${e?.message ?? e}`, level: "error", action: anyway });
+        keep(`couldn't check it: ${e?.message ?? e}`, "error", true);
       } finally {
         closeOverlay(overlay);
       }
