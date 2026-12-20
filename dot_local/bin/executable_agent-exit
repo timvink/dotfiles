@@ -7,7 +7,9 @@
 #
 #   Inside tmux:  `tmux kill-pane` tears down the whole pane process tree (agent,
 #                 its launching shell, any nested shells) at once; the tab closes.
-#   Outside tmux: (e.g. a Ghostty tab) SIGTERM the agent and SIGHUP the shell that
+#   Inside Herdr: `hc kill $HC_TERMINAL_ID` ends the whole terminal, which closes
+#                 its pane — the kill-pane equivalent, nested shells included.
+#   Otherwise:    (e.g. a Ghostty tab) SIGTERM the agent and SIGHUP the shell that
 #                 spawned it, so the terminal closes the tab too — same net effect
 #                 as kill-pane. The kills are detached (nohup, backgrounded) so
 #                 they still land if the agent tears down its children as it dies.
@@ -45,7 +47,14 @@ if [ -n "${TMUX_PANE:-}" ] && tmux kill-pane -t "$TMUX_PANE" 2>/dev/null; then
     exit 0
 fi
 
-# 2. No tmux (or its server is unreachable). Walk our ancestry to find the agent
+# 2. Herdr, but never from inside tmux: a tmux server started in Herdr hands its
+#    panes the outer HC_TERMINAL_ID, and killing that would end every tmux window.
+if [ -z "${TMUX_PANE:-}" ] && [ -n "${HC_TERMINAL_ID:-}" ] && command -v hc >/dev/null 2>&1 &&
+    hc kill "$HC_TERMINAL_ID" >/dev/null 2>&1; then
+    exit 0
+fi
+
+# 3. No tmux or Herdr (or neither answers). Walk our ancestry to find the agent
 #    process and the shell that launched it (the agent's parent).
 agent_pid=""
 host_shell=""

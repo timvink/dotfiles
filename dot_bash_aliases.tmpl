@@ -38,10 +38,11 @@ alias ....="cd ../../.."
 # `e` = leave this tmux tab. Plain `exit` only pops one shell level, so nested
 # shells (a `chezmoi cd` subshell, a stacked `zsh`, etc.) need several `exit`s
 # before the tab finally closes. `tmux kill-pane` destroys the pane's entire
-# process tree at once, so one `e` always closes the tab. Outside tmux it just
-# exits the shell. Matches the Claude Code `e` hook (see dot_claude/
-# modify_settings.json), which kill-panes too. Note: over SSH ($TMUX is unset on
-# the remote) `e` exits the remote shell first, as you'd want.
+# process tree at once, so one `e` always closes the tab; in Herdr, `hc kill` on
+# this terminal does the same for its pane. Elsewhere it just exits the shell.
+# Matches the Claude Code `e` hook (see dot_claude/modify_settings.json), whose
+# agent-exit does the same. Note: over SSH ($TMUX and $HC_TERMINAL_ID are unset
+# on the remote) `e` exits the remote shell first, as you'd want.
 #
 # If kill-pane can't reach the server (e.g. its /tmp socket was deleted, leaving
 # the server orphaned), fall back to `exit` — that still closes the pane, since
@@ -50,6 +51,8 @@ alias ....="cd ../../.."
 e() {
     if [ -n "$TMUX" ]; then
         tmux kill-pane -t "${TMUX_PANE:-}" 2>/dev/null || exit
+    elif [ -n "$HC_TERMINAL_ID" ]; then
+        hc kill "$HC_TERMINAL_ID" >/dev/null 2>&1 || exit
     else
         exit
     fi

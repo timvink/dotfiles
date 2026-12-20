@@ -3,6 +3,9 @@ name: tmux-agent-status
 description: Implementation details for the tmux per-tab agent-state dot, note, subagent count, prefix+o overview, and lid-close sleep guard — states, the agent-pty OSC 7501 shim for Claude Code, Codex/pi hooks, and known gotchas. Load when working on dot_tmux.conf, agent-pty/agent-pty.c, the agent-state/agent-note/agent-seen/agent-sleep-guard scripts, or tmux-overview.
 ---
 
+This covers tmux only. In Herdr the app draws agent status itself from the same
+OSC 7501 reports (`hc --skill`; config in `dot_config/herdr-app/`).
+
 ## Per-tab agent dot + status line (tmux)
 
 A coloured dot per tmux tab shows each agent's state, driven by the `@agent_state`
