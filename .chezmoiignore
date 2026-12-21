@@ -111,6 +111,7 @@ Library/Application Support/rbw/config.json
 .chezmoiscripts/setup_packages_darwin.sh
 .chezmoiscripts/setup_private_packages_darwin.sh
 .chezmoiscripts/setup_finder_copypath_darwin.sh
+.chezmoiscripts/setup-firewall_darwin.sh
 .chezmoiscripts/load-open-url-agent_darwin.sh
 .chezmoiscripts/setup-agent-sleep-guard_darwin.sh
 .chezmoiscripts/setup-ah-mcp_darwin.sh
