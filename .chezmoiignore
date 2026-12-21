@@ -98,6 +98,8 @@ Obsidian
 .local/bin/ssh-tunnels
 Library/LaunchAgents/com.timvink.ssh-tunnels.plist
 .chezmoiscripts/load-ssh-tunnels-agent_darwin.sh
+# Apple Calendar's account on the homelab Nextcloud (app password from the vault).
+.chezmoiscripts/install-nextcloud-calendar_darwin.sh
 {{ end }}
 {{ if not (dig "includeDesktop" false .) }}
 private_dot_pi
