@@ -77,6 +77,7 @@ PACKAGES=(
   j178/tap/prek # prek: fast pre-commit runner (Rust); see the pre-commit skill
   stripe/stripe-cli/stripe # Stripe CLI
   scw
+  opentofu # `tofu`: infra-as-code for Scaleway client projects (Terraform fork)
   watch
   pngpaste # clipboard image -> PNG, used by img-clip.nvim in neovim
   whisper-cpp # `whisper-cli`, Metal-accelerated; engine behind the transcribe skill
