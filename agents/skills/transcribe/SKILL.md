@@ -39,6 +39,10 @@ An hour of audio takes about a minute.
 ~/.local/share/chezmoi/agents/skills/transcribe/transcribe_hq.sh -l nl recording.mp4   # add -c for Canary too
 ```
 
+`-l auto` lets WhisperX detect the language (from the first 30 s); Cohere's second
+reading then runs only if it knows that language. Unattended runs (the homelab's
+`recordings-transcribe` job) pass the Hugging Face token as `HF_TOKEN` instead of rbw.
+
 It extracts FLAC, copies it to the Legion (`ssh legion`, RTX 3070 8 GB) and runs:
 WhisperX large-v3 (batched, aligned) + pyannote `speaker-diarization-community-1`,
 then Cohere Transcribe 2 re-transcribes every segment as a second reading (`-c`

@@ -1,6 +1,7 @@
 # WhisperX large-v3 + alignment + pyannote diarization on the Legion's 8 GB GPU.
-# Usage: whisperx_diarize.py AUDIO OUTDIR LANG   (HF_TOKEN in env)
+# Usage: whisperx_diarize.py AUDIO OUTDIR LANG   (HF_TOKEN in env; LANG "auto" detects it)
 # Checkpoints raw.json -> aligned.json -> whisperx.json so a crash or stall doesn't lose earlier stages.
+# Writes the language it used to OUTDIR/language and into whisperx.json.
 import gc, json, os, sys
 
 import torch
@@ -24,12 +25,15 @@ def stage(name, fn):
 
 
 def transcribe():
-    # batch_size 8 OOMs on 8 GB; 4 fits.
-    model = whisperx.load_model("large-v3", device, compute_type="float16", language=lang)
-    return model.transcribe(audio, batch_size=4, language=lang)
+    # batch_size 8 OOMs on 8 GB; 4 fits. language=None detects it from the first 30 s.
+    fixed = None if lang == "auto" else lang
+    model = whisperx.load_model("large-v3", device, compute_type="float16", language=fixed)
+    return model.transcribe(audio, batch_size=4, language=fixed)
 
 
 raw = stage("raw.json", transcribe)
+lang = raw["language"]
+open(os.path.join(out, "language"), "w").write(lang)
 
 
 def align():
@@ -42,7 +46,7 @@ aligned = stage("aligned.json", align)
 
 def diarize():
     turns = DiarizationPipeline(token=os.environ["HF_TOKEN"], device=device)(audio)
-    return whisperx.assign_word_speakers(turns, aligned, fill_nearest=True)
+    return whisperx.assign_word_speakers(turns, aligned, fill_nearest=True) | {"language": lang}
 
 
 stage("whisperx.json", diarize)

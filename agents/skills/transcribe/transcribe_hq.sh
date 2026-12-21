@@ -3,7 +3,7 @@
 # plus a per-segment second reading from Cohere Transcribe 2 (and optionally Canary v2).
 #
 # Usage: transcribe_hq.sh [-l LANG] [-c] [-o OUTDIR] FILE
-#   -l LANG    language code (default nl)
+#   -l LANG    language code, or auto to detect it (default nl)
 #   -c         also run Canary v2 (on CPU; slower)
 #   -o OUTDIR  where combined.json and draft.md land (default: a new temp dir)
 #
@@ -25,7 +25,8 @@ shift $((OPTIND - 1))
 here=$(cd "$(dirname "$0")" && pwd)
 OUTDIR="${OUTDIR:-$(mktemp -d)}"
 mkdir -p "$OUTDIR"
-token=$(rbw get "Hugging Face read token")
+# HF_TOKEN in the environment serves unattended runs (the homelab job), where rbw is locked.
+token=${HF_TOKEN:-$(rbw get "Hugging Face read token")}
 
 # FLAC is ~10x smaller than the source video over the slow link.
 ffmpeg -nostdin -loglevel error -y -i "$1" -vn -ac 1 -ar 16000 -c:a flac "$OUTDIR/audio.flac"
