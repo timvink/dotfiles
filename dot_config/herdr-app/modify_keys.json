@@ -22,6 +22,9 @@
 #   alt-n           in projects: new project ~/workspace/<typed name>. A key
 #                   binding rather than the mod's own key handler, because
 #                   Option+N in the popup's text field would start a ˜ accent.
+#   alt-y           in projects: copy the highlighted row's folder path, as in
+#                   tmux-sessionizer; a binding for the same reason (Option+Y
+#                   types ¥ there).
 #   alt-u           open or copy a URL on the focused terminal's screen, or a
 #                   server it runs (mods/urls); tmux's prefix+u
 # `global` wins over the programs in the terminal, as tmux's root bindings do,
@@ -48,5 +51,6 @@ jq --indent 2 '.global += {
   "alt-f": "mod.open:projects",
   "alt-u": "mod.open:urls"
 } | .["mod:projects"] += {
-  "alt-n": "projects.new"
+  "alt-n": "projects.new",
+  "alt-y": "projects.copy"
 }'

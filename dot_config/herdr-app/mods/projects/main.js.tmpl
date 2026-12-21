@@ -13,6 +13,11 @@
 // a project. It goes to the current space's machine; Tab and Shift+Tab move it
 // to the next or previous machine, shown on that row.
 //
+// Alt+y (keys.json too) copies the highlighted row's folder instead of opening
+// it: a project's path, or where a space's new terminals start, as
+// tmux-sessionizer copies a session's start dir. A path on another machine is
+// that machine's.
+//
 // A machine Herdr can't reach (the Legion asleep) keeps its projects here,
 // remembered from the last time it answered, marked asleep. Opening one, or
 // alt-n there, first runs ~/.local/bin/herdr-wake, which wakes and reconnects
@@ -79,6 +84,9 @@ async function projectDirs(machine) {
   return dirs.sort((a, b) => nameOf(a.path).localeCompare(nameOf(b.path)));
 }
 
+// Where space s's first terminal is now, among panes ps.
+const live = (s, ps) => ps.find((p) => p.cwd && s.tabs.some((t) => t.id === p.tab))?.cwd;
+
 // The space on d's machine that has d open: where it is now (its first
 // terminal's live folder, else where it was made, as the sidebar has it) is d
 // or below it, else it is called after d (a space nobody named is called after
@@ -86,8 +94,7 @@ async function projectDirs(machine) {
 function openSpace(d, sp, ps) {
   const here = sp.filter((s) => (s.machine ?? null) === d.machine);
   const inside = (f) => f && [d.path, d.real].some((p) => f === p || f.startsWith(`${p}/`));
-  const live = (s) => ps.find((p) => p.cwd && s.tabs.some((t) => t.id === p.tab))?.cwd;
-  return here.find((s) => inside(live(s) || s.folder)) ?? here.find((s) => s.name === nameOf(d.path));
+  return here.find((s) => inside(live(s, ps) || s.folder)) ?? here.find((s) => s.name === nameOf(d.path));
 }
 
 // tmux-sessionizer's open_project: switch if a space there has dir open, else
@@ -125,7 +132,11 @@ export default class Projects extends View {
     this.target = this.targets().includes(here) ? here : null;
     for (const m of this.targets()) this.load(m, cx);
     cx.spawn(async (cx) => {
-      for (;;) if ((await nextCommand()) === "new") this.go(this.newRow(), cx);
+      for (;;) {
+        const c = await nextCommand();
+        if (c === "new") this.go(this.newRow(), cx);
+        else if (c === "copy") this.copy(this.rows()[this.at], cx);
+      }
     });
   }
 
@@ -213,6 +224,14 @@ export default class Projects extends View {
     });
   }
 
+  copy(r, cx) {
+    const path = r?.kind === "dir" ? r.d.path : r && (r.s.folder || live(r.s, panes()));
+    if (!path) return;
+    cx.write_to_clipboard(path);
+    notify({ title: "Copied", body: path });
+    closeOverlay(props().overlay);
+  }
+
   // Where a row lives: a machine's name, null for this computer.
   where(t, machine) {
     return h_flex().w(116).flex_none().gap(6).items_center().text_size(11).text_color(machine ? t.foreground : t.muted)
@@ -286,7 +305,7 @@ export default class Projects extends View {
         cx.stop_propagation();
         cx.notify();
       })
-      .child(h_flex().items_center().child(div().flex_1().text_size(15).font_semibold().text_color(t.foreground).child("Projects")).child(div().text_size(11).text_color(t.dim).child(`${this.enter(rows[this.at], multi)}   alt-n new project   esc close`)))
+      .child(h_flex().items_center().child(div().flex_1().text_size(15).font_semibold().text_color(t.foreground).child("Projects")).child(div().text_size(11).text_color(t.dim).child(`${this.enter(rows[this.at], multi)}   alt-y copy path   alt-n new project   esc close`)))
       .child(
         h_flex().h(36).flex_none().px(10).gap(8).items_center().rounded(9).border_1().border_color(t.accent).bg(t.background)
           .child(svg("mods/workspace-chrome/search.svg").size(15).text_color(t.dim))
