@@ -153,8 +153,8 @@ defaults write com.apple.finder NewWindowTargetPath -string "file://${HOME}/Down
 killall Finder 2>/dev/null || true
 
 # Calendar: no Birthdays calendar from the Mac's Contacts; the homelab
-# Nextcloud's "Contact birthdays" has them. The sidebar's unchecked calendars
-# (iCloud, Holidays, Siri Suggestions, Scheduled Reminders) are kept in
+# Nextcloud's birthday calendar ("Verjaardagen") has them. The sidebar's
+# unchecked calendars (Holidays, Siri Suggestions, Scheduled Reminders) are kept in
 # com.apple.iCal DisabledCalendars by per-Mac calendar UIDs, so they can't be
 # carried to another Mac from here.
 defaults write com.apple.iCal "display birthdays calendar" -bool false
