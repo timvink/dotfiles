@@ -14,9 +14,10 @@
   `rbw config set` (which would rewrite the file and drift from the source).
 
   - base_url       : the vault server URL (may only resolve on the home network).
-  - lock_timeout   : seconds the agent keeps the key after last use. 24h — the
-                     machines are single-user and the key never leaves rbw-agent
-                     memory, so re-typing the master password daily is enough.
+  - lock_timeout   : seconds the agent keeps the key after last use. 10 days on
+                     the Mac, 24h elsewhere — the machines are single-user and
+                     the key never leaves rbw-agent memory. Read once at agent
+                     start: `rbw stop-agent` (then unlock) applies a change.
   - pinentry       : prompt program. pinentry-tty on macOS: pinentry-mac drew a
                      focused field but its keystrokes went to the terminal (the
                      agent-spawned dialog never became the active app).
@@ -25,10 +26,11 @@
                      locked vault can be unlocked from an agent or a launcher,
                      not only from a terminal.
 */ -}}
+{{ $machine := includeTemplate "machine" . -}}
 {
   "email": "vinktim@proton.me",
   "base_url": "https://vault.home.timvink.nl",
-  "lock_timeout": 86400,
+  "lock_timeout": {{ if eq $machine "mac" }}864000{{ else }}86400{{ end }},
   "sync_interval": 3600,
-  "pinentry": "{{ $machine := includeTemplate "machine" . }}{{ if eq $machine "mac" }}pinentry-tty{{ else if eq $machine "omarchy" }}pinentry{{ else }}pinentry-curses{{ end }}"
+  "pinentry": "{{ if eq $machine "mac" }}pinentry-tty{{ else if eq $machine "omarchy" }}pinentry{{ else }}pinentry-curses{{ end }}"
 }
