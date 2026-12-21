@@ -152,6 +152,13 @@ defaults write com.apple.finder NewWindowTarget -string "PfLo"
 defaults write com.apple.finder NewWindowTargetPath -string "file://${HOME}/Downloads/"
 killall Finder 2>/dev/null || true
 
+# Calendar: no Birthdays calendar from the Mac's Contacts; the homelab
+# Nextcloud's "Contact birthdays" has them. The sidebar's unchecked calendars
+# (iCloud, Holidays, Siri Suggestions, Scheduled Reminders) are kept in
+# com.apple.iCal DisabledCalendars by per-Mac calendar UIDs, so they can't be
+# carried to another Mac from here.
+defaults write com.apple.iCal "display birthdays calendar" -bool false
+
 # Disable window animations and Get Info animations
 defaults write -g NSAutomaticWindowAnimationsEnabled -bool false
 
