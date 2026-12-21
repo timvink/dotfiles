@@ -31,6 +31,7 @@ left-hand so the right hand stays free for the mouse. Mnemonics:
 | `E` | Finder | "Explorer" |
 | `R` | Obsidian | "Records" |
 | `T` | TodoTim | "Todo" |
+| `C` | Calendar | Calendar (Mac only) |
 
 
 Apps:

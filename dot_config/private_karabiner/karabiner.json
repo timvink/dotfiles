@@ -558,6 +558,46 @@
                                 }
                             }
                         ]
+                    },
+                    {
+                        "description": "Hyper + C to open Calendar (repeat to cycle windows)",
+                        "manipulators": [
+                            {
+                                "type": "basic",
+                                "from": { "key_code": "c", "modifiers": { "mandatory": ["command", "control", "option", "shift"] } },
+                                "to": [
+                                    { "key_code": "grave_accent_and_tilde", "modifiers": ["command"] }
+                                ],
+                                "to_delayed_action": {
+                                    "to_if_invoked": [
+                                        { "set_variable": { "name": "hyper_app", "value": "" } }
+                                    ]
+                                },
+                                "parameters": {
+                                    "basic.to_delayed_action_delay_milliseconds": 1500
+                                },
+                                "conditions": [
+                                    { "type": "variable_if", "name": "hyper_app", "value": "c" },
+                                    { "type": "frontmost_application_if", "bundle_identifiers": ["com.apple.iCal"] }
+                                ]
+                            },
+                            {
+                                "type": "basic",
+                                "from": { "key_code": "c", "modifiers": { "mandatory": ["command", "control", "option", "shift"] } },
+                                "to": [
+                                    { "set_variable": { "name": "hyper_app", "value": "c" } },
+                                    { "software_function": { "open_application": { "bundle_identifier": "com.apple.iCal" } } }
+                                ],
+                                "to_delayed_action": {
+                                    "to_if_invoked": [
+                                        { "set_variable": { "name": "hyper_app", "value": "" } }
+                                    ]
+                                },
+                                "parameters": {
+                                    "basic.to_delayed_action_delay_milliseconds": 1500
+                                }
+                            }
+                        ]
                     }
                 ]
             },
