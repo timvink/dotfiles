@@ -80,6 +80,24 @@ api PUT /config/folders/obsidian-vault -d "$(jq --arg p "$VAULT" --arg self "$se
 # Per-device UI state that Obsidian rewrites constantly; syncing it only makes
 # conflict copies. Not synced itself, so every device sets it.
 printf '%s\n' .obsidian/workspace.json .obsidian/workspace-mobile.json > "$VAULT/.stignore"
+{{- if eq .chezmoi.os "darwin" }}
+
+# Plaud recordings (timvink-homelab/recordings/README.md): plaud-local pulls
+# them into the outbox, the hub archives them and sends an ack back, and only
+# then does plaud-local delete the device copy and the outbox copy.
+put_folder() {
+    local id=$1 label=$2 path=$3 type=$4 base
+    mkdir -p "$path"
+    base=$(api GET "/config/folders/$id" 2>/dev/null || api GET /config/defaults/folder)
+    api PUT "/config/folders/$id" -d "$(jq --arg id "$id" --arg l "$label" --arg p "$path" --arg t "$type" \
+        --arg self "$self_id" --arg hub "$HUB_ID" '. + {
+      id: $id, label: $l, path: $p, type: $t, fsWatcherEnabled: true,
+      devices: [{deviceID: $self}, {deviceID: $hub}]
+    }' <<<"$base")"
+}
+put_folder plaud-recordings "Plaud recordings" "$HOME/Recordings/plaud" sendonly
+put_folder plaud-acks "Plaud acks" "$HOME/Recordings/plaud-acks" receiveonly
+{{- end }}
 
 echo "Syncthing device ID of this machine: $self_id"
 echo "  Not yet in timvink-homelab/syncthing/devices.txt? Add it there and run syncthing/bootstrap.sh."
