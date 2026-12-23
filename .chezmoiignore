@@ -110,6 +110,7 @@ private_dot_pi
 
 {{ if ne .chezmoi.os "darwin" }}
 Library/Application Support/rbw/config.json
+Library/Application Support/rbw-whitepill/config.json
 .chezmoiscripts/setup_applications_darwin.sh
 .chezmoiscripts/setup_firefox_darwin.sh
 .chezmoiscripts/setup_packages_darwin.sh
@@ -145,6 +146,7 @@ remove-devbox-browser-cruft_linux.sh
 # side that receives one — see _devbox_winch_bg in dot_local/bin/executable_devbox.
 .local/bin/ssh-pty-resize
 .config/rbw/config.json
+.config/rbw-whitepill/config.json
 {{ end }}
 {{ if ne (includeTemplate "machine" .) "omarchy" }}
 # Omarchy-only tmux glue: the theme-set hook that makes tmux follow the Omarchy
@@ -312,6 +314,9 @@ remove-devbox-browser-cruft_linux.sh
 !.chezmoiscripts/setup-legion_omarchy.sh
 !.config/rbw
 !.config/rbw/config.json
+# rbw profile `whitepill`: the company vault, also on work machines.
+!.config/rbw-whitepill
+!.config/rbw-whitepill/config.json
 !.config/omarchy
 !.config/omarchy/hooks
 !.config/omarchy/hooks/theme-set.d

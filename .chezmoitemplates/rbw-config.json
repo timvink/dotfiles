@@ -14,6 +14,11 @@
   `rbw config set` (which would rewrite the file and drift from the source).
 
   - base_url       : the vault server URL (may only resolve on the home network).
+  - Profile `whitepill` (RBW_PROFILE=whitepill; ~/.config/rbw-whitepill/ or
+    ~/Library/Application Support/rbw-whitepill/): the company Vaultwarden,
+    logging in through Zitadel SSO (sso_id). Its own agent and cache, so it
+    stays unlocked next to the personal vault. Callers pass
+    `merge (dict "rbwProfile" "whitepill") .`.
   - lock_timeout   : seconds the agent keeps the key after last use. 10 days on
                      the Mac, 24h elsewhere — the machines are single-user and
                      the key never leaves rbw-agent memory. Read once at agent
@@ -27,9 +32,16 @@
                      not only from a terminal.
 */ -}}
 {{ $machine := includeTemplate "machine" . -}}
+{{ $work := eq (index . "rbwProfile" | default "") "whitepill" -}}
 {
+{{- if $work }}
+  "email": "tim@whitepill.nl",
+  "base_url": "https://vault.whitepill.nl",
+  "sso_id": "whitepill",
+{{- else }}
   "email": "vinktim@proton.me",
   "base_url": "https://vault.home.timvink.nl",
+{{- end }}
   "lock_timeout": {{ if eq $machine "mac" }}864000{{ else }}86400{{ end }},
   "sync_interval": 3600,
   "pinentry": "{{ if eq $machine "mac" }}pinentry-tty{{ else if eq $machine "omarchy" }}pinentry{{ else }}pinentry-curses{{ end }}"
