@@ -53,10 +53,13 @@ fi
 # shared "Vink Family" org needs — bulk import into a collection, org-scoped
 # item creation, org exports. Ships as an npm global, so it rides on the
 # vendored node above and gets symlinked into ~/.local/bin the same way pi does.
-if ! command -v bw >/dev/null 2>&1 && [ ! -x "$HOME/.local/bin/bw" ]; then
+# Pinned: the Whitepill vault (vault.whitepill.nl) has v2-encrypted accounts,
+# which Vaultwarden only lets in from clients >= 2026.10.1 (rbw can't).
+BW_VERSION=2026.11.2
+if [ "$("$HOME/.local/bin/bw" --version 2>/dev/null)" != "$BW_VERSION" ]; then
     (
         export PATH="$HOME/.local/bin:$PATH"
-        npm install -g @bitwarden/cli
+        npm install -g "@bitwarden/cli@$BW_VERSION"
     )
     if [ ! -e "$HOME/.local/bin/bw" ] && [ -x "$HOME/.local/opt/node/bin/bw" ]; then
         ln -sf "$HOME/.local/opt/node/bin/bw" "$HOME/.local/bin/bw"

@@ -56,6 +56,7 @@ PACKAGES=(
   ripgrep # required for lazyvim fuzzy file search
   fzf # fuzzy finder: ctrl-r history, ctrl-t files, **<tab> completion
   gh # GitHub CLI (used by claude skills, PRs, gh api)
+  bitwarden-cli # bw: the Whitepill vault's v2 accounts need >= 2026.10.1 (rbw can't)
   lazygit # git TUI; LazyVim binds <leader>gg to it
   lazydocker
   uv
