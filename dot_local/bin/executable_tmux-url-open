@@ -226,9 +226,9 @@ ellipsize_url() {
 # Together those separate ".../docs" + "for the details" (leave alone) from a
 # genuinely split token (join). Joining repeats, so a URL may span three lines.
 #
-# Then two kinds of URL are matched (one alternation, leftmost-longest so a
+# Then these kinds of URL are matched (one alternation, leftmost-longest so a
 # scheme URL always wins over its bare tail at the same spot):
-#   1. scheme URLs: https?://…
+#   1. scheme URLs: https?://…, an IPv6 host too (http://[::]:8000/)
 #   2. bare domains: host.tld[/path] with no scheme, e.g. dashboard.stripe.com/x.
 #      Bare matching is gated on a curated TLD list (see $tld) so it fires on
 #      real domains but NOT on filenames (README.md, main.rs, app.py), version
@@ -239,7 +239,10 @@ ellipsize_url() {
 #      address, shown on the status line) no longer surfaces gmail.com. Scheme
 #      URLs match independently, so https://user@host.com keeps its userinfo.
 #      The lookbehind needs PCRE, hence perl rather than POSIX `grep -oE`.
-#   3. OSC 8 hyperlink targets. Claude Code renders [label](url) as the label
+#   3. bare loopback or any-addresses with a port, as servers print where they
+#      listen and `docker run -p 127.0.0.1:2323:2323` shows its published port:
+#      localhost:3000, 127.0.0.1:2323, 0.0.0.0:8080, [::]:8000. They get http://.
+#   4. OSC 8 hyperlink targets. Claude Code renders [label](url) as the label
 #      wrapped in ESC]8;;url ST … ESC]8;; ST, so the URL never appears as text
 #      (a label like "Paper Shaders" matches nothing above, and "ascii.rest"
 #      fails the TLD list). capture-pane -e keeps those sequences; we record
@@ -249,7 +252,8 @@ ellipsize_url() {
 #      label like "html-in-canvas.dev" doesn't add a second, slash-less row.
 # Text matches lose trailing punctuation (.,;:) and an unbalanced ) common in
 # logs/markdown; link targets are exact and keep theirs. Matches print in
-# column order per line. Then normalise bare domains to https:// (so `open`/xdg-open treats
+# column order per line, the any-address (0.0.0.0, [::]) as localhost, which
+# browsers open. Then normalise bare domains to https:// (so `open`/xdg-open treats
 # them as URLs, not local files); dedupe keeping the first occurrence, then emit
 # in reverse (last-discovered first) so the most recent on-screen URL sits at the
 # top of the menu with hotkey `a`; then fold paginated runs into one row each. The a..z key cap
@@ -320,9 +324,10 @@ if [ "$mode" = open ]; then
                 for my $k (0 .. $#merged) {
                     my $l = $merged[$k]; my @lk = @{$mlinks[$k]};
                     my @hits = map { [$_->[0], $_->[1]] } @lk;
-                    while ($l =~ /(https?:\/\/$c+)|(?<![A-Za-z0-9\@_.\-])((?:[A-Za-z0-9-]+\.)+(?:$ENV{TLD})\b(?::[0-9]+)?(?:\/$c*)?)/g) {
+                    while ($l =~ /(https?:\/\/(?:\[[0-9A-Fa-f:.]+\]$c*|$c+))|(?<![A-Za-z0-9\@_.\-])((?:[A-Za-z0-9-]+\.)+(?:$ENV{TLD})\b(?::[0-9]+)?(?:\/$c*)?)|(?<![A-Za-z0-9\@_.:\/\-])((?:localhost|127\.0\.0\.1|0\.0\.0\.0|\[::1?\]):[0-9]{1,5}(?![0-9])(?:\/$c*)?)/g) {
                         my $at = $-[0];
-                        (my $u = defined($1) ? $1 : $2) =~ s/[.,;:)]+$//;
+                        (my $u = defined($1) ? $1 : defined($2) ? $2 : "http://$3") =~ s/[.,;:)]+$//;
+                        $u =~ s{^(https?://)(?:0\.0\.0\.0|\[::\])(?=[:/?#]|$)}{${1}localhost};
                         push @hits, [$at, $u] unless grep { $at >= $_->[0] && $at < $_->[2] } @lk;
                     }
                     print "$_->[1]\n" for sort { $a->[0] <=> $b->[0] } @hits;

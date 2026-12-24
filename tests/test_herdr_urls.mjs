@@ -55,6 +55,14 @@ test("loopback hosts become the machine's name, only on another machine", () => 
   assert.deepEqual(findUrls(["http://[::]:8000/ and http://localhost.example.com/"], "legion"), ["http://legion:8000/", "http://localhost.example.com/"]);
 });
 
+test("a bare loopback address with a port is an http URL", () => {
+  const docker = "docker run --rm -it -p 127.0.0.1:2323:2323 -v dev:/data img -local :2323";
+  assert.deepEqual(findUrls([docker, "listening on [::]:2323"], null), ["http://127.0.0.1:2323", "http://localhost:2323"]);
+  assert.deepEqual(findUrls([docker, "listening on [::]:2323"], "homelab"), ["http://homelab:2323", "http://homelab:2323"]);
+  assert.deepEqual(findUrls(["Server at localhost:3000/api, or 0.0.0.0:8080."], null), ["http://localhost:3000/api", "http://localhost:8080"]);
+  assert.deepEqual(findUrls(["http://localhost:5173/ once", "10:30:00 at 1.127.0.0.1:80 x127.0.0.1:80 localhost:123456 localhost"], null), ["http://localhost:5173/"]);
+});
+
 test("newest first, each once, a paginated run folded", () => {
   const list = newestFirst(findUrls(lines, null));
   assert.equal(list[0].url, "https://github.com/timvink/dotfiles/pull/42");
