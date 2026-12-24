@@ -61,6 +61,9 @@ test("a bare loopback address with a port is an http URL", () => {
   assert.deepEqual(findUrls([docker, "listening on [::]:2323"], "homelab"), ["http://homelab:2323", "http://homelab:2323"]);
   assert.deepEqual(findUrls(["Server at localhost:3000/api, or 0.0.0.0:8080."], null), ["http://localhost:3000/api", "http://localhost:8080"]);
   assert.deepEqual(findUrls(["http://localhost:5173/ once", "10:30:00 at 1.127.0.0.1:80 x127.0.0.1:80 localhost:123456 localhost"], null), ["http://localhost:5173/"]);
+  const log = [52100, 52101, 61000].map((p) => `INFO:     127.0.0.1:${p} - "GET / HTTP/1.1" 200 OK`);
+  assert.deepEqual(findUrls(log, null), [], "a client's ephemeral port isn't a server");
+  assert.deepEqual(findUrls(["http://localhost:52100/cb"], null), ["http://localhost:52100/cb"]);
 });
 
 test("newest first, each once, a paginated run folded", () => {

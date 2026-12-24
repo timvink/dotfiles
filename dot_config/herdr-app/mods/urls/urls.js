@@ -12,7 +12,8 @@ const TLD = "com|org|net|edu|gov|mil|int|info|biz|io|dev|app|ai|co|xyz|online|si
 // vinktim@gmail.com gives no gmail.com; \b keeps dashboard.community whole),
 // or a bare loopback or any-address with a port, as servers print where they
 // listen and `docker run -p 127.0.0.1:2323:2323` shows its published port.
-const BARE_LOCAL = "(?:localhost|127\\.0\\.0\\.1|0\\.0\\.0\\.0|\\[::1?\\]):[0-9]{1,5}(?![0-9])";
+// findUrls drops those on an ephemeral port: a client's, as in access logs.
+const BARE_LOCAL = "(?:localhost|127\\.0\\.0\\.1|0\\.0\\.0\\.0|\\[::1?\\]):([0-9]{1,5})(?![0-9])";
 const URL = new RegExp(`(https?://(?:\\[[0-9A-Fa-f:.]+\\]${C}*|${C}+))|(?<![A-Za-z0-9@_.-])((?:[A-Za-z0-9-]+\\.)+(?:${TLD})\\b(?::[0-9]+)?(?:/${C}*)?)|(?<![A-Za-z0-9@_.:/-])(${BARE_LOCAL}(?:/${C}*)?)`, "g");
 const ENDS_IN_URL = new RegExp(`https?://${C}*$`);
 const RUN = new RegExp(`^${C}+`);
@@ -78,6 +79,7 @@ export function findUrls(lines, machine) {
   const urls = [];
   for (const l of lines)
     for (const m of l.matchAll(URL)) {
+      if (m[3] && Number(m[4]) >= 32768) continue;
       let u = trimEnd(m[0]);
       if (m[2]) u = `https://${u}`;
       if (m[3]) u = `http://${u}`;

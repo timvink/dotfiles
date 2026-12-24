@@ -242,6 +242,7 @@ ellipsize_url() {
 #   3. bare loopback or any-addresses with a port, as servers print where they
 #      listen and `docker run -p 127.0.0.1:2323:2323` shows its published port:
 #      localhost:3000, 127.0.0.1:2323, 0.0.0.0:8080, [::]:8000. They get http://.
+#      Not on an ephemeral port (32768 up): that's a client, as in access logs.
 #   4. OSC 8 hyperlink targets. Claude Code renders [label](url) as the label
 #      wrapped in ESC]8;;url ST … ESC]8;; ST, so the URL never appears as text
 #      (a label like "Paper Shaders" matches nothing above, and "ascii.rest"
@@ -324,7 +325,8 @@ if [ "$mode" = open ]; then
                 for my $k (0 .. $#merged) {
                     my $l = $merged[$k]; my @lk = @{$mlinks[$k]};
                     my @hits = map { [$_->[0], $_->[1]] } @lk;
-                    while ($l =~ /(https?:\/\/(?:\[[0-9A-Fa-f:.]+\]$c*|$c+))|(?<![A-Za-z0-9\@_.\-])((?:[A-Za-z0-9-]+\.)+(?:$ENV{TLD})\b(?::[0-9]+)?(?:\/$c*)?)|(?<![A-Za-z0-9\@_.:\/\-])((?:localhost|127\.0\.0\.1|0\.0\.0\.0|\[::1?\]):[0-9]{1,5}(?![0-9])(?:\/$c*)?)/g) {
+                    while ($l =~ /(https?:\/\/(?:\[[0-9A-Fa-f:.]+\]$c*|$c+))|(?<![A-Za-z0-9\@_.\-])((?:[A-Za-z0-9-]+\.)+(?:$ENV{TLD})\b(?::[0-9]+)?(?:\/$c*)?)|(?<![A-Za-z0-9\@_.:\/\-])((?:localhost|127\.0\.0\.1|0\.0\.0\.0|\[::1?\]):([0-9]{1,5})(?![0-9])(?:\/$c*)?)/g) {
+                        next if defined($3) && $4 >= 32768;
                         my $at = $-[0];
                         (my $u = defined($1) ? $1 : defined($2) ? $2 : "http://$3") =~ s/[.,;:)]+$//;
                         $u =~ s{^(https?://)(?:0\.0\.0\.0|\[::\])(?=[:/?#]|$)}{${1}localhost};
