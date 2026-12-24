@@ -87,6 +87,9 @@ add_http activecampaign https://stilstaanbijjezelf1.activehosted.com/api/agents/
 add_http cirrux         https://mcp.cirrux.co/mcp
 {{ end }}
 add_http atlassian      https://mcp.atlassian.com/v1/mcp/authv2
+# Whitepill's company server: skills and what I have access to (whitepill-server
+# repo, mcp/). Reachable only over NetBird; login through Zitadel.
+add_http whitepill      https://mcp.whitepill.nl/mcp
 {{ if dig "includePrivate" false . }}
 # Obsidian vault, served by the openclaw-obsidian-mcp container on the homelab
 # (timvink-homelab repo, openclaw/README.md). Stdio, not HTTP, on purpose: each
