@@ -19,6 +19,14 @@
 	signingkey = 0E2C36C37AC712B7
 {{- end }}
 
+# Whitepill repos (remote on the company Forgejo): commit as tim@whitepill.nl.
+# Forgejo marks a signed commit verified only when its email is on the
+# account; the homelab GPG key carries that address as a second uid.
+[includeIf "hasconfig:remote.*.url:git@forgejo.whitepill.nl:*/**"]
+	path = ~/.config/git/whitepill
+[includeIf "hasconfig:remote.*.url:https://forgejo.whitepill.nl/**"]
+	path = ~/.config/git/whitepill
+
 [push]
 	autoSetupRemote = true
 
