@@ -14,20 +14,21 @@ USER_JS_CONTENT='{{ includeTemplate "firefox-user.js" . }}
 user_pref("widget.macos.native-context-menus", false);
 '
 
-# Route my headless dev boxes (devbox / homelab) through their per-box SSH SOCKS
-# proxy, so http://devbox:<port> loads here. socks_remote_dns is essential: the
-# *box* resolves the hostname to its own loopback. The PAC and the proxy ports
-# live in ~/.config/proxy.pac and the devbox alias / homelab ssh config.
+# Route my headless dev boxes (devbox, homelab, legion) through their per-box SSH
+# SOCKS proxy, so http://homelab:<port> loads here. socks_remote_dns is essential:
+# the *box* resolves the hostname to its own loopback. The PAC is
+# ~/.config/proxy.pac; the proxies come from ~/.local/bin/ssh-tunnels (homelab,
+# legion) and the devbox script.
 # Built separately (double-quoted) so $HOME expands into the file:// URL.
 PROXY_PREFS="
 // --- dev box SOCKS routing (managed by chezmoi) ---
 user_pref(\"network.proxy.type\", 2);
 user_pref(\"network.proxy.autoconfig_url\", \"file://$HOME/.config/proxy.pac\");
 user_pref(\"network.proxy.socks_remote_dns\", true);
-// Exact hostname, all HTTP/WS ports: devbox is reached through the SSH SOCKS
-// tunnel above. This enables secure-context APIs such as crypto.subtle.
+// Exact hostnames, all HTTP/WS ports: the boxes are reached through the SSH
+// SOCKS tunnels above. This enables secure-context APIs such as crypto.subtle.
 // Mozilla source: dom/security/nsMixedContentBlocker.cpp (hostname allowlist).
-user_pref(\"dom.securecontext.allowlist\", \"devbox\");
+user_pref(\"dom.securecontext.allowlist\", \"devbox,homelab,legion\");
 "
 
 # Deploy user.js to all default-release profiles.
