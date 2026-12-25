@@ -7,14 +7,14 @@ const C = "[A-Za-z0-9._~:/?#@!$&()*+,;=%-]";
 // Bare domains count only with one of these TLDs, so README.md, main.rs and
 // v1.2.3 don't. Leaves out TLDs that are also code-file extensions (md, rs, sh).
 const TLD = "com|org|net|edu|gov|mil|int|info|biz|io|dev|app|ai|co|xyz|online|site|tech|cloud|nl|be|de|fr|uk|eu|us|ca|au|es|it|se|no|dk|fi|pl|ch|at|ie";
-// A scheme URL (an IPv6 host too: python3 -m http.server prints
-// http://[::]:8000/), a bare domain not glued to an email's local part (so
+// A scheme URL with a host (an IPv6 one too: python3 -m http.server prints
+// http://[::]:8000/; prose's "http://." has none), a bare domain not glued to an email's local part (so
 // vinktim@gmail.com gives no gmail.com; \b keeps dashboard.community whole),
 // or a bare loopback or any-address with a port, as servers print where they
 // listen and `docker run -p 127.0.0.1:2323:2323` shows its published port.
 // findUrls drops those on an ephemeral port: a client's, as in access logs.
 const BARE_LOCAL = "(?:localhost|127\\.0\\.0\\.1|0\\.0\\.0\\.0|\\[::1?\\]):([0-9]{1,5})(?![0-9])";
-const URL = new RegExp(`(https?://(?:\\[[0-9A-Fa-f:.]+\\]${C}*|${C}+))|(?<![A-Za-z0-9@_.-])((?:[A-Za-z0-9-]+\\.)+(?:${TLD})\\b(?::[0-9]+)?(?:/${C}*)?)|(?<![A-Za-z0-9@_.:/-])(${BARE_LOCAL}(?:/${C}*)?)`, "g");
+const URL = new RegExp(`(https?://(?:\\[[0-9A-Fa-f:.]+\\]${C}*|[A-Za-z0-9]${C}*))|(?<![A-Za-z0-9@_.-])((?:[A-Za-z0-9-]+\\.)+(?:${TLD})\\b(?::[0-9]+)?(?:/${C}*)?)|(?<![A-Za-z0-9@_.:/-])(${BARE_LOCAL}(?:/${C}*)?)`, "g");
 const ENDS_IN_URL = new RegExp(`https?://${C}*$`);
 const RUN = new RegExp(`^${C}+`);
 const LOOPBACK = /^(https?:\/\/)(localhost|127\.0\.0\.1|0\.0\.0\.0|\[::1?\])(?=[:/?#]|$)/;

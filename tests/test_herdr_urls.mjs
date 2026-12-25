@@ -66,6 +66,10 @@ test("a bare loopback address with a port is an http URL", () => {
   assert.deepEqual(findUrls(["http://localhost:52100/cb"], null), ["http://localhost:52100/cb"]);
 });
 
+test("a scheme with no host isn't a URL", () => {
+  assert.deepEqual(findUrls(["when there's no http://. Or as http://, then http://... and http:// alone"], null), []);
+});
+
 test("newest first, each once, a paginated run folded", () => {
   const list = newestFirst(findUrls(lines, null));
   assert.equal(list[0].url, "https://github.com/timvink/dotfiles/pull/42");

@@ -228,7 +228,8 @@ ellipsize_url() {
 #
 # Then these kinds of URL are matched (one alternation, leftmost-longest so a
 # scheme URL always wins over its bare tail at the same spot):
-#   1. scheme URLs: https?://…, an IPv6 host too (http://[::]:8000/)
+#   1. scheme URLs with a host: https?://…, an IPv6 one too (http://[::]:8000/),
+#      but not prose's "http://.", whose host would be the trimmed dot.
 #   2. bare domains: host.tld[/path] with no scheme, e.g. dashboard.stripe.com/x.
 #      Bare matching is gated on a curated TLD list (see $tld) so it fires on
 #      real domains but NOT on filenames (README.md, main.rs, app.py), version
@@ -325,7 +326,7 @@ if [ "$mode" = open ]; then
                 for my $k (0 .. $#merged) {
                     my $l = $merged[$k]; my @lk = @{$mlinks[$k]};
                     my @hits = map { [$_->[0], $_->[1]] } @lk;
-                    while ($l =~ /(https?:\/\/(?:\[[0-9A-Fa-f:.]+\]$c*|$c+))|(?<![A-Za-z0-9\@_.\-])((?:[A-Za-z0-9-]+\.)+(?:$ENV{TLD})\b(?::[0-9]+)?(?:\/$c*)?)|(?<![A-Za-z0-9\@_.:\/\-])((?:localhost|127\.0\.0\.1|0\.0\.0\.0|\[::1?\]):([0-9]{1,5})(?![0-9])(?:\/$c*)?)/g) {
+                    while ($l =~ /(https?:\/\/(?:\[[0-9A-Fa-f:.]+\]$c*|[A-Za-z0-9]$c*))|(?<![A-Za-z0-9\@_.\-])((?:[A-Za-z0-9-]+\.)+(?:$ENV{TLD})\b(?::[0-9]+)?(?:\/$c*)?)|(?<![A-Za-z0-9\@_.:\/\-])((?:localhost|127\.0\.0\.1|0\.0\.0\.0|\[::1?\]):([0-9]{1,5})(?![0-9])(?:\/$c*)?)/g) {
                         next if defined($3) && $4 >= 32768;
                         my $at = $-[0];
                         (my $u = defined($1) ? $1 : defined($2) ? $2 : "http://$3") =~ s/[.,;:)]+$//;
