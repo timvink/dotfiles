@@ -1,9 +1,12 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-<!-- Runs `plaud-local pull --acks` every 15 min: whenever the Plaud is in
+<!-- Runs `plaud-local pull --acks` every 5 min, on the clock (:00, :05, ...): whenever the Plaud is in
      Bluetooth range it copies new recordings into the Syncthing outbox for the
      homelab and deletes from the device only what the homelab has acked
-     (~/workspace/plaud-local). Out of range, a run finds no device and exits.
+     (~/workspace/plaud-local). Out of range, a run finds no device and exits
+     after a short Bluetooth scan. The homelab's recordings-ingest runs a minute
+     after each of these times and recordings-transcribe two minutes after, so a
+     new recording is archived and transcribed within minutes.
 
      The program is a compiled launcher that holds the Bluetooth grant, which a
      background job does not inherit from the terminal (see the loader script).
@@ -20,8 +23,21 @@
     </array>
     <key>RunAtLoad</key>
     <true/>
-    <key>StartInterval</key>
-    <integer>900</integer>
+    <key>StartCalendarInterval</key>
+    <array>
+        <dict><key>Minute</key><integer>0</integer></dict>
+        <dict><key>Minute</key><integer>5</integer></dict>
+        <dict><key>Minute</key><integer>10</integer></dict>
+        <dict><key>Minute</key><integer>15</integer></dict>
+        <dict><key>Minute</key><integer>20</integer></dict>
+        <dict><key>Minute</key><integer>25</integer></dict>
+        <dict><key>Minute</key><integer>30</integer></dict>
+        <dict><key>Minute</key><integer>35</integer></dict>
+        <dict><key>Minute</key><integer>40</integer></dict>
+        <dict><key>Minute</key><integer>45</integer></dict>
+        <dict><key>Minute</key><integer>50</integer></dict>
+        <dict><key>Minute</key><integer>55</integer></dict>
+    </array>
     <key>ProcessType</key>
     <string>Background</string>
     <key>StandardOutPath</key>
