@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- Runs `plaud-local pull --acks` every 15 min: whenever the Plaud is in
+     Bluetooth range it copies new recordings into the Syncthing outbox for the
+     homelab and deletes from the device only what the homelab has acked
+     (~/workspace/plaud-local). Out of range, a run finds no device and exits.
+
+     The program is a compiled launcher that holds the Bluetooth grant, which a
+     background job does not inherit from the terminal (see the loader script).
+
+     Managed by chezmoi; (re)loaded by
+     run_onchange_after_load-plaud-pull-agent_darwin.sh. -->
+<plist version="1.0">
+<dict>
+    <key>Label</key>
+    <string>com.timvink.plaud-pull</string>
+    <key>ProgramArguments</key>
+    <array>
+        <string>{{ .chezmoi.homeDir }}/.local/libexec/plaud-pull</string>
+    </array>
+    <key>RunAtLoad</key>
+    <true/>
+    <key>StartInterval</key>
+    <integer>900</integer>
+    <key>ProcessType</key>
+    <string>Background</string>
+    <key>StandardOutPath</key>
+    <string>{{ .chezmoi.homeDir }}/Library/Logs/plaud-pull.log</string>
+    <key>StandardErrorPath</key>
+    <string>{{ .chezmoi.homeDir }}/Library/Logs/plaud-pull.log</string>
+</dict>
+</plist>

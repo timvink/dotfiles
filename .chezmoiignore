@@ -94,6 +94,9 @@ Obsidian
 .config/herdr-app
 {{ end }}
 {{ if or (not (dig "includePrivate" false .)) (ne .chezmoi.os "darwin") }}
+# Pulls Plaud Note Pro recordings over Bluetooth into the homelab's Syncthing outbox.
+Library/LaunchAgents/com.timvink.plaud-pull.plist
+.chezmoiscripts/load-plaud-pull-agent_darwin.sh
 # The Mac's always-on SSH forwards to the homelab and the Legion.
 .local/bin/ssh-tunnels
 Library/LaunchAgents/com.timvink.ssh-tunnels.plist
