@@ -74,6 +74,19 @@ EOF
 [ -e /sys/class/net/eno1/device/power/wakeup ] \
     && echo enabled | sudo tee /sys/class/net/eno1/device/power/wakeup >/dev/null
 
+# --- Scaleway Amsterdam over wifi --------------------------------------------
+# From eno1, Cockpit's log ingress (rotating addresses in 51.158.0.0/16) never
+# answers while wifi reaches it, and eno1 must stay for wake-on-LAN. The route
+# rides on the home wifi connection, so it exists only while that is up.
+wifi_con=VinkMesh
+scaleway_net=51.158.0.0/16
+if nmcli -g NAME connection show | grep -qx "$wifi_con" \
+    && ! nmcli -g ipv4.routes connection show "$wifi_con" | grep -qF "$scaleway_net"; then
+    sudo nmcli connection modify "$wifi_con" +ipv4.routes "$scaleway_net 192.168.68.1"
+    wifi_dev=$(nmcli -g GENERAL.DEVICES connection show "$wifi_con")
+    [ -n "$wifi_dev" ] && sudo nmcli device reapply "$wifi_dev"
+fi
+
 # --- Auto-suspend after 30 minutes of inactivity ----------------------------
 # Local input: a hypridle instance just for this (Omarchy's own idle handling
 # lives in its shell and exposes nothing to scripts). It keeps a flag file
