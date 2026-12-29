@@ -51,6 +51,19 @@ upgrade, run the targeted check if its bundled versions regress below certifi
 chezmoi apply ~/setup_azurecli_security_linux.sh
 ```
 
+## The Legion's dev stack on the Mac's localhost
+
+The Mac's `ssh-tunnels` agent forwards `localhost:8080`, `8081` and `54321` to
+the Legion's loopback while it is awake, so a `make serve` there opens at
+http://localhost:8081/ with its dev sign-in, which only localhost gets. The
+forwards wait while anything on the Mac answers on one of those ports. Before a
+`make serve` on the Mac itself, which would fail on the taken ports:
+
+```bash
+ssh-tunnels dev off   # `dev on` gives the ports back to the Legion
+ssh-tunnels dev       # which it is, and what holds the ports
+```
+
 ## Browser sessions on the Mac from the devbox
 
 `host-browser` runs `agent-browser` on the Mac through the existing port **2489**

@@ -6,9 +6,17 @@
 #                   maps its own name to loopback).
 #   -R 2489         reverse tunnel: the box's xdg-open shim (prefix+u, `o` in nvim)
 #                   and host-browser reach open-url-listener on this Mac.
+#   -L 8080 8081 54321  the Legion's `make serve` stack at http://localhost:8081 here.
+#                   Its app treats only localhost as the local stack (dev sign-in,
+#                   the local Supabase at 127.0.0.1:54321); at http://legion:8081
+#                   it signs in to production.
 # Run by launchd (com.timvink.ssh-tunnels); log in ~/Library/Logs/ssh-tunnels.log.
 # The devbox keeps its forwards in the `devbox` script: it is reached through az
 # and deallocates when idle.
+#
+#   ssh-tunnels dev off   free the -L ports for a `make serve` on this Mac
+#   ssh-tunnels dev on    give them back to the Legion
+#   ssh-tunnels dev       which it is, and what holds the ports
 #
 # Why not in ~/.ssh/config's Host blocks, where they used to be: a port binds once,
 # so every connection to the box raced for it (Herdr's machine link, a `homelab`
@@ -22,13 +30,78 @@
 # Failing the whole tunnel for that would take SOCKS down too, so -R is added to the
 # live connection afterwards and retried until the box lets go. Until then xdg-open
 # prints the URL instead of opening it.
+#
+# -L is added to the live connection too, for the same reason: a `make serve` here
+# holds the same ports. It goes up only while nothing here answers on any of them,
+# and all or none, so the app never pairs one box's API with the other's Supabase.
 set -u
+
+dev_ports="8080 8081 54321"
+dev_sock="$HOME/.ssh/cm-tunnel-legion.sock"
+dev_off="$HOME/.local/state/ssh-tunnels/dev-off"
+
+# Add or cancel the dev forwards on the Legion tunnel's connection, all or none.
+dev_forward() {
+  local op=$1 port
+  for port in $dev_ports; do
+    ssh -S "$dev_sock" -O "$op" -L "127.0.0.1:$port:127.0.0.1:$port" legion 2>/dev/null \
+      || [ "$op" = cancel ] || { dev_forward cancel; return 1; }
+  done
+}
+
+dev_free() {
+  local port
+  for port in $dev_ports; do
+    (: <"/dev/tcp/127.0.0.1/$port") 2>/dev/null && return 1
+  done
+  return 0
+}
+
+# Bring the dev forwards in line with the switch and with this Mac's own servers,
+# logging each change. $dev belongs to the calling tunnel, empty after a reconnect.
+dev_sync() {
+  local now
+  if [ -e "$dev_off" ]; then
+    now=off
+    [ "$dev" = on ] && dev_forward cancel
+  elif [ "$dev" = on ]; then
+    return
+  elif dev_free && dev_forward forward; then
+    now=on
+  else
+    now="waiting: a port is in use on this Mac"
+  fi
+  [ "$now" = "$dev" ] || echo "$(date '+%F %T') dev ports $now" >&2
+  dev=$now
+}
+
+case "${1:-} ${2:-}" in
+  " ") ;;
+  "dev off")
+    mkdir -p "${dev_off%/*}" && touch "$dev_off"
+    dev_forward cancel
+    echo "localhost:8080, 8081 and 54321 are this Mac's until \`ssh-tunnels dev on\`"
+    exit ;;
+  "dev on")
+    rm -f "$dev_off"
+    echo "localhost:8080, 8081 and 54321 reach the Legion within 10s, while nothing here holds them"
+    exit ;;
+  "dev ")
+    if [ -e "$dev_off" ]; then echo "off: this Mac keeps the ports"
+    else echo "on: the Legion gets the ports while nothing here holds them"; fi
+    lsof -nP -sTCP:LISTEN -iTCP:"${dev_ports// /,}"
+    exit 0 ;;
+  *)
+    echo "usage: ssh-tunnels [dev [on|off]]" >&2
+    exit 2 ;;
+esac
 
 # One connection per box, reconnecting 20s after it ends. A sleeping Legion just
 # fails each attempt; a tunnel opens no session (-N), so sshd doesn't run the
-# Legion's ~/.ssh/rc and the tunnel doesn't keep it from suspending.
+# Legion's ~/.ssh/rc and the tunnel doesn't keep it from suspending. $3, if given,
+# runs every 10s while connected.
 tunnel() {
-  local host=$1 socks=$2 sock="$HOME/.ssh/cm-tunnel-$1.sock" pid
+  local host=$1 socks=$2 sync=${3:-} sock="$HOME/.ssh/cm-tunnel-$1.sock" pid up reverse dev
   while :; do
     rm -f "$sock"
     # Command-line options win over ~/.ssh/config: our own socket rather than the
@@ -37,14 +110,16 @@ tunnel() {
     ssh -N -M -S "$sock" -o ControlPersist=no -o BatchMode=yes \
       -o ExitOnForwardFailure=yes -o LogLevel=ERROR -D "$socks" "$host" &
     pid=$!
-    while kill -0 "$pid" 2>/dev/null; do
-      sleep 2
-      ssh -S "$sock" -O check "$host" 2>/dev/null || continue
-      if ssh -S "$sock" -O forward -R 2489:127.0.0.1:2489 "$host" 2>/dev/null; then
+    up= reverse= dev=
+    while sleep 2; kill -0 "$pid" 2>/dev/null; do
+      [ -n "$up" ] || ssh -S "$sock" -O check "$host" 2>/dev/null || continue
+      up=1
+      if [ -z "$reverse" ] && ssh -S "$sock" -O forward -R 2489:127.0.0.1:2489 "$host" 2>/dev/null; then
+        reverse=1
         echo "$(date '+%F %T') connected" >&2
-        break
       fi
-      sleep 10
+      if [ -n "$sync" ]; then "$sync"; elif [ -n "$reverse" ]; then break; fi
+      sleep 8
     done
     wait "$pid"
     sleep 20
@@ -63,5 +138,5 @@ log() {
 }
 
 tunnel homelab 1081 2> >(log homelab) &
-tunnel legion 1082 2> >(log legion) &
+tunnel legion 1082 dev_sync 2> >(log legion) &
 wait

@@ -19,7 +19,8 @@ Host legion
     User timvink
     IdentityFile ~/.ssh/id_ed25519
     # No forwards in this block or homelab's: on the Mac, ~/.local/bin/ssh-tunnels
-    # holds the SOCKS proxy and the URL-opening tunnel to both.
+    # holds the SOCKS proxy and the URL-opening tunnel to both, and the Legion's
+    # dev stack on localhost:8080/8081/54321.
     # Reusable connection for the `legion` session script (image paste,
     # ~/Downloads mount), same settings and reasons as homelab below.
     ControlMaster auto
