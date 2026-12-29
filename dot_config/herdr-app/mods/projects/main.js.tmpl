@@ -14,9 +14,10 @@
 // to the next or previous machine, shown on that row.
 //
 // Alt+y (keys.json too) copies the highlighted row's folder instead of opening
-// it: a project's path, or where a space's new terminals start, as
-// tmux-sessionizer copies a session's start dir. A path on another machine is
-// that machine's.
+// it: a project's path, or a space's folder as openSpace sees it (its first
+// terminal's live folder, else where it was made), as tmux-sessionizer copies
+// a session's start dir. A path on another machine
+// is that machine's.
 //
 // A machine Herdr can't reach (the Legion asleep) keeps its projects here,
 // remembered from the last time it answered, marked asleep. Opening one, or
@@ -225,7 +226,7 @@ export default class Projects extends View {
   }
 
   copy(r, cx) {
-    const path = r?.kind === "dir" ? r.d.path : r && (r.s.folder || live(r.s, panes()));
+    const path = r?.kind === "dir" ? r.d.path : r && (live(r.s, panes()) || r.s.folder);
     if (!path) return;
     cx.write_to_clipboard(path);
     notify({ title: "Copied", body: path });
