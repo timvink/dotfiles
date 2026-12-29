@@ -36,6 +36,7 @@
 # and all or none, so the app never pairs one box's API with the other's Supabase.
 set -u
 
+# The Legion's xdg-open and Herdr's urls mod open its 8080 and 8081 as localhost.
 dev_ports="8080 8081 54321"
 dev_sock="$HOME/.ssh/cm-tunnel-legion.sock"
 dev_off="$HOME/.local/state/ssh-tunnels/dev-off"

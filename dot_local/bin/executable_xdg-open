@@ -18,6 +18,8 @@
 #      (devbox / homelab / legion). proxy.pac routes that host through the box's SOCKS
 #      proxy with remote DNS, which resolves the name to the box's own loopback —
 #      so a 127.0.0.1-bound server is reachable, just like a `make serve` port.
+#      The Legion's 8080 and 8081 become localhost instead: the Mac's ssh-tunnels
+#      forwards them, and the web app there counts only localhost as local.
 #   2. Hand that URL to open-url-listener on my Mac over the SSH reverse tunnel
 #      (-R 2489:127.0.0.1:2489, from the `devbox` script or the Mac's ssh-tunnels). The
 #      Mac runs `open` and replies "OK".
@@ -128,11 +130,14 @@ if [ -z "$alias_host" ]; then
 fi
 
 # Rewrite local bind addresses -> alias_host (only when we know the alias).
-# Dev servers print 0.0.0.0 when listening on all interfaces.
+# Dev servers print 0.0.0.0 when listening on all interfaces. `t` ends the script
+# once the Legion's forwarded ports have matched.
 shown=$url
 if [ -n "$alias_host" ]; then
-    shown=$(printf '%s' "$url" \
-        | sed -E "s@^(https?://)(localhost|127\.0\.0\.1|0\.0\.0\.0)([:/?#]|$)@\1${alias_host}\3@")
+    loopback='^(https?://)(localhost|127\.0\.0\.1|0\.0\.0\.0)'
+    rules=()
+    [ "$alias_host" = legion ] && rules=(-e "s@${loopback}(:(8080|8081)([/?#]|\$))@\1localhost\3@" -e t)
+    shown=$(printf '%s' "$url" | sed -E "${rules[@]}" -e "s@${loopback}([:/?#]|\$)@\1${alias_host}\3@")
 fi
 
 host_port=2489

@@ -19,6 +19,9 @@ const ENDS_IN_URL = new RegExp(`https?://${C}*$`);
 const RUN = new RegExp(`^${C}+`);
 const LOOPBACK = /^(https?:\/\/)(localhost|127\.0\.0\.1|0\.0\.0\.0|\[::1?\])(?=[:/?#]|$)/;
 const ANY = /^(https?:\/\/)(0\.0\.0\.0|\[::\])(?=[:/?#]|$)/;
+// The Legion's web dev stack, which ~/.local/bin/ssh-tunnels forwards to the Mac's
+// localhost.
+const LEGION_FORWARDED = /^(https?:\/\/)(?:localhost|127\.0\.0\.1|0\.0\.0\.0|\[::1?\])(?=:(?:8080|8081)(?:[/?#]|$))/;
 
 // terminalRows' rows as lines: a row the terminal wrapped joins the next one
 // (tmux's capture-pane -J), and trailing blanks go.
@@ -70,11 +73,20 @@ function trimEnd(u) {
   }
 }
 
-// The URLs in lines, in reading order. Bare domains get https://, bare
-// loopback addresses http://. On another machine (`machine`: its name), a
-// loopback host becomes that name, which the Mac's browser reaches through
-// ~/.config/proxy.pac. Here, the any-address a server prints (0.0.0.0, [::])
-// becomes localhost: browsers don't open those.
+// A loopback URL as this computer's browser opens it. On another machine
+// (`machine`: its name), the host becomes that name, which the Mac's browser
+// reaches through ~/.config/proxy.pac; the Legion's 8080 and 8081 become
+// localhost instead, since its web app counts only localhost as local. Here, the
+// any-address a server prints (0.0.0.0, [::]) becomes localhost: browsers don't
+// open those.
+export function openable(u, machine) {
+  if (!machine) return u.replace(ANY, "$1localhost");
+  if (machine === "legion" && LEGION_FORWARDED.test(u)) return u.replace(LEGION_FORWARDED, "$1localhost");
+  return u.replace(LOOPBACK, `$1${machine}`);
+}
+
+// The URLs in lines, in reading order, as openable() gives them. Bare domains
+// get https://, bare loopback addresses http://.
 export function findUrls(lines, machine) {
   const urls = [];
   for (const l of lines)
@@ -83,8 +95,7 @@ export function findUrls(lines, machine) {
       let u = trimEnd(m[0]);
       if (m[2]) u = `https://${u}`;
       if (m[3]) u = `http://${u}`;
-      u = machine ? u.replace(LOOPBACK, `$1${machine}`) : u.replace(ANY, "$1localhost");
-      urls.push(u);
+      urls.push(openable(u, machine));
     }
   return urls;
 }

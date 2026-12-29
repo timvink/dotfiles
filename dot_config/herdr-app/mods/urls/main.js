@@ -4,7 +4,8 @@
 // URLs: what the terminal shows now (scrolled back or not), newest first,
 // lettered. A loopback URL in a terminal on another machine opens as that
 // machine's name (http://homelab:8000), which the Mac's browser reaches through
-// ~/.config/proxy.pac and ~/.local/bin/ssh-tunnels. OSC 8 links show only their
+// ~/.config/proxy.pac and ~/.local/bin/ssh-tunnels; the Legion's web dev ports
+// stay localhost (urls.js, openable). OSC 8 links show only their
 // label, and Herdr doesn't give mods the link target: Cmd-click those.
 // Servers: TCP ports listened on in the terminal's process tree (Claude Code's
 // own port left out), found on its machine when the popup opens, numbered.
@@ -25,7 +26,7 @@
 import { View, div } from "gpui-kit";
 import { v_flex, h_flex, ScrollHandle } from "gpui-base";
 import { focused, terminals, panes, terminalRows, exec, notify, theme, settings, props, closeOverlay, nextCommand, checking } from "herdr";
-import { screenLines, joinAppWrapped, findUrls, newestFirst, ellipsize, LISTENERS, servers } from "./urls.js";
+import { screenLines, joinAppWrapped, findUrls, openable, newestFirst, ellipsize, LISTENERS, servers } from "./urls.js";
 
 const LETTERS = "abcdefghilmnoprstuvwxz";
 const ROW = 28;
@@ -64,10 +65,9 @@ export default class Urls extends View {
     cx.spawn(async (cx) => {
       try {
         const out = await exec("sh", ["-c", LISTENERS], { on: this.machine, timeout: 10000 });
-        const host = this.machine ?? "localhost";
         this.servers = servers(out.stdout, term.pid, term.program?.agent ? term.foreground?.pid : null)
           .slice(0, 9)
-          .map((s, i) => ({ ...s, key: String(i + 1), url: `http://${host}:${s.port}` }));
+          .map((s, i) => ({ ...s, key: String(i + 1), url: openable(`http://localhost:${s.port}`, this.machine) }));
       } catch {
         this.servers = [];
       }

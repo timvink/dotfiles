@@ -1,7 +1,7 @@
 // The Herdr urls mod's text rules: node --test tests/test_herdr_urls.mjs
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { screenLines, joinAppWrapped, findUrls, newestFirst, ellipsize, servers } from "../dot_config/herdr-app/mods/urls/urls.js";
+import { screenLines, joinAppWrapped, findUrls, openable, newestFirst, ellipsize, servers } from "../dot_config/herdr-app/mods/urls/urls.js";
 
 const COLS = 138;
 // terminalRows' shape: one cell per column, "" for an empty one.
@@ -53,6 +53,18 @@ test("loopback hosts become the machine's name, only on another machine", () => 
   for (const u of ["http://homelab:5173/", "http://homelab:8000/x", "http://homelab:9000"]) assert.ok(there.includes(u));
   assert.ok(there.includes(oauth), "a loopback URL inside the query stays");
   assert.deepEqual(findUrls(["http://[::]:8000/ and http://localhost.example.com/"], "legion"), ["http://legion:8000/", "http://localhost.example.com/"]);
+});
+
+test("the Legion's 8080 and 8081 stay localhost, which ssh-tunnels forwards there", () => {
+  assert.deepEqual(
+    findUrls(["http://localhost:8081/ http://127.0.0.1:8080/x?a=1 0.0.0.0:8081 http://[::1]:8080 http://localhost:80810/ http://localhost:5173/"], "legion"),
+    ["http://localhost:8081/", "http://localhost:8080/x?a=1", "http://localhost:8081", "http://localhost:8080", "http://legion:80810/", "http://legion:5173/"],
+  );
+  assert.deepEqual(findUrls(["http://localhost:8081/"], "homelab"), ["http://homelab:8081/"]);
+  assert.deepEqual(findUrls(["http://0.0.0.0:8081/"], null), ["http://localhost:8081/"]);
+  assert.equal(openable("http://localhost:8081", "legion"), "http://localhost:8081");
+  assert.equal(openable("http://localhost:8000", "legion"), "http://legion:8000");
+  assert.equal(openable("http://localhost:8000", null), "http://localhost:8000");
 });
 
 test("a bare loopback address with a port is an http URL", () => {

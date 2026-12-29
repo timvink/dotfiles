@@ -56,8 +56,10 @@ chezmoi apply ~/setup_azurecli_security_linux.sh
 The Mac's `ssh-tunnels` agent forwards `localhost:8080`, `8081` and `54321` to
 the Legion's loopback while it is awake, so a `make serve` there opens at
 http://localhost:8081/ with its dev sign-in, which only localhost gets. The
-forwards wait while anything on the Mac answers on one of those ports. Before a
-`make serve` on the Mac itself, which would fail on the taken ports:
+forwards wait while anything on the Mac answers on one of those ports. Links to
+8080 and 8081 opened from the Legion (`xdg-open`, Herdr's alt+u) stay localhost;
+other ports still open as `legion:<port>`. Before a `make serve` on the Mac
+itself, which would fail on the taken ports:
 
 ```bash
 ssh-tunnels dev off   # `dev on` gives the ports back to the Legion
