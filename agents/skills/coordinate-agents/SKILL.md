@@ -1,6 +1,6 @@
 ---
-name: await-agent
-description: Wait for another agent session in Herdr or tmux, or send it an explicitly requested handoff message. Herdr reaches agents on other machines too; in tmux both sessions must use the same server.
+name: coordinate-agents
+description: Find, message, read or wait for another agent session in Herdr or tmux, as in "talk to the agent in tab 2" or "wait for the Codex agent". Herdr reaches agents on other machines too; in tmux both sessions must use the same server.
 ---
 
 # Coordinate agent sessions
