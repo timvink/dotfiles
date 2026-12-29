@@ -1,0 +1,12 @@
+#!/bin/bash
+# rbw's pinentry on Omarchy (.chezmoitemplates/rbw-config.json): the prompt opens
+# where rbw runs. rbw-agent passes the tty of an rbw run in a terminal as
+# --ttyname, so the prompt draws there, in a Herdr pane or ssh session used from
+# the Mac too, where Arch's pinentry would pick a desktop dialog on this laptop's
+# screen, unseen. Without a terminal (TodoTim, an agent) only the dialog can ask.
+for arg; do
+    case $arg in
+        --ttyname | --ttyname=*) exec /usr/bin/pinentry-curses "$@" ;;
+    esac
+done
+exec /usr/bin/pinentry "$@"

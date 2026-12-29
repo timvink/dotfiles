@@ -21,10 +21,11 @@
   - pinentry       : prompt program. pinentry-tty on macOS: pinentry-mac drew a
                      focused field but its keystrokes went to the terminal (the
                      agent-spawned dialog never became the active app).
-                     pinentry-curses (TTY) on headless Linux. Omarchy: plain
-                     `pinentry`, which picks a GUI dialog on the desktop, so a
-                     locked vault can be unlocked from an agent or a launcher,
-                     not only from a terminal.
+                     pinentry-curses (TTY) on headless Linux. Omarchy:
+                     ~/.local/bin/pinentry-rbw, the calling terminal when
+                     there is one (a Herdr pane used from the Mac), else the
+                     desktop dialog, so an agent or TodoTim can still ask.
+                     Read on every prompt, so a change needs no agent restart.
 */ -}}
 {{ $machine := includeTemplate "machine" . -}}
 {
@@ -32,5 +33,5 @@
   "base_url": "https://vault.home.timvink.nl",
   "lock_timeout": {{ if eq $machine "mac" }}864000{{ else }}86400{{ end }},
   "sync_interval": 3600,
-  "pinentry": "{{ if eq $machine "mac" }}pinentry-tty{{ else if eq $machine "omarchy" }}pinentry{{ else }}pinentry-curses{{ end }}"
+  "pinentry": "{{ if eq $machine "mac" }}pinentry-tty{{ else if eq $machine "omarchy" }}{{ .chezmoi.homeDir }}/.local/bin/pinentry-rbw{{ else }}pinentry-curses{{ end }}"
 }

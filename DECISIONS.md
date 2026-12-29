@@ -102,8 +102,9 @@ Ported:
   looking); otherwise to the system xdg-open. Elsewhere the shim doesn't shadow
   xdg-open (/usr/bin is first on PATH) and $BROWSER stays Omarchy's.
 - Vault and SSH (private): rbw built from source with the Vaultwarden
-  encryptedFor patch (stock Arch rbw can't write), password prompt as a
-  desktop dialog. ~/.ssh/config (its forwards are on the Mac, in ssh-tunnels).
+  encryptedFor patch (stock Arch rbw can't write), password prompt in the
+  terminal that runs rbw (a Herdr pane used from the Mac too), else a desktop
+  dialog (pinentry-rbw). ~/.ssh/config (its forwards are on the Mac, in ssh-tunnels).
   Rust via `omarchy install dev-env rust`, on PATH through ~/.bashrc.
 - Shell watchdog (temporary): ~/.local/bin/omarchy-shell-watchdog, started
   from autostart.lua, kills the Omarchy shell when it stops answering IPC

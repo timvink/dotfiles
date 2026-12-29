@@ -59,6 +59,8 @@ Library/LaunchAgents/com.timvink.ah-mcp.plist
 {{ end }}
 {{ if not (dig "includePrivate" false .) }}
 .ssh/config
+# rbw's prompt picker on Omarchy (.chezmoitemplates/rbw-config.json).
+.local/bin/pinentry-rbw
 # My machines' keys in authorized_keys: only my own machines accept them.
 .chezmoiscripts/ssh-authorized-keys.sh
 # Both rbw paths — the OS blocks below pick which one a private machine gets.
@@ -163,6 +165,7 @@ remove-devbox-browser-cruft_linux.sh
 .config/nvim/plugin
 .config/hypr
 .local/bin/omarchy-shell-watchdog
+.local/bin/pinentry-rbw
 .chezmoiscripts/install-todotim_omarchy.sh
 .chezmoiscripts/setup-tmux-theme.sh
 .chezmoiscripts/setup-legion_omarchy.sh
@@ -315,6 +318,7 @@ remove-devbox-browser-cruft_linux.sh
 !.chezmoiscripts/setup-legion_omarchy.sh
 !.config/rbw
 !.config/rbw/config.json
+!.local/bin/pinentry-rbw
 !.config/omarchy
 !.config/omarchy/hooks
 !.config/omarchy/hooks/theme-set.d
