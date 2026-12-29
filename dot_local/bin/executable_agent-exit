@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Terminate this agent session — and the shell/terminal tab hosting it — in one
-# shot. Claude/Codex have no "exit yourself" tool, so the things that want the
+# shot. Claude/Codex/agy have no "exit yourself" tool, so the things that want the
 # agent to leave (the `e` UserPromptSubmit hook and the /oneoff command) reach
 # this script instead. It always runs inside the agent's own process tree, so it
 # finds the agent — and the shell that launched it — by walking up from its own PID.
@@ -65,7 +65,7 @@ while [ "$i" -lt 20 ]; do
     read -r ppid comm < <(ps -o ppid=,comm= -p "$pid" 2>/dev/null)
     [ -z "${ppid:-}" ] && break
     case "${comm##*/}" in
-        claude|codex|codex-*)
+        claude|codex|codex-*|agy)
             agent_pid="$pid"
             host_shell="$ppid"
             break

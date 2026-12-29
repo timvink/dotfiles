@@ -18,7 +18,7 @@ terminal open. Send nothing after a successful close.
 
 Pick the closing action:
 
-- **pi:** use its native `/exit`.
+- **pi:** use its native `/exit`. Antigravity (`agy`) uses `agent-exit` below.
 - **Shell commands run inside this agent's process tree:** run
   `~/.local/bin/agent-exit`. It kills its tmux pane, or its Herdr terminal
   (`hc kill $HC_TERMINAL_ID`, which closes the pane), else closes the agent and

@@ -9,7 +9,8 @@ proportionate to the change.
 - use context7 for library or api docs when available
 - For text-only fetches of public pages, try prefixing the URL with `https://markdown.new/`; fetch directly if it fails.
 - use subagents whenever they help
-- Review critical work with another agent.
+- Review critical work with an agent from another vendor: Codex asks Antigravity
+  (`agy -p`), every other agent asks Codex (`codex exec`).
 - commit completed changes
 - you own the codebase and you'll keep building on it. Proactively merge duplicated code, remove unnecessary code, comments and docs, and fix any bugs you encounter.
 
