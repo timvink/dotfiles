@@ -23,7 +23,8 @@ of success: verify the target or report its exit.
 
 Your own address is `$HC_TERMINAL_ID`. `hc ls` lists every live terminal, on
 other machines too (`homelab/t3`); resolve the user's target from its `where`
-(space / tab) and `agent` columns. `hc get <t>` shows `status.state` and the
+(space / tab number, as the tab bar numbers them: "tab 2" is `<space> / 2`) and
+`agent` columns. `hc get <t>` shows `status.state` and the
 foreground program; its `cwd` is the launch folder, `foreground.cwd` the
 current one.
 
