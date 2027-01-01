@@ -8,7 +8,8 @@ next to the config.
 - Detected, not prompted: `mac`, `omarchy`, `server` (any other Linux).
   See `.chezmoitemplates/machine`. `includeDesktop` follows from it.
 - Prompted per machine: `includePrivate` (vault, home SSH hosts, Netbird,
-  Proton, personal MCP servers) and `codingAgent`.
+  Proton, personal MCP servers).
+- New Herdr projects and tmux sessions launch Codex via `co` on every machine.
 
 ## Omarchy
 

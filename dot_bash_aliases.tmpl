@@ -103,8 +103,7 @@ fi
 # tabs closed — bootstrap a fresh workspace: this machine's primary coding agent
 # in tab 1, a plain shell in tab 2. On devbox-tim-vink start in the NWF infra
 # repo, where devbox work lives; other machines start in the chezmoi source dir.
-# Tab 1 launches cc or co per the `codingAgent` chezmoi var (set at init); tmux
-# automatic-rename then names the tab "claude" or "codex" off the running process.
+# Tab 1 launches Codex via co. tmux names the tab after the running process.
 #
 # Deliberately NOT tied to a session named 'main': `tmux new -A -s main` hardcodes
 # that name, so renaming or killing your top session strands you on a fresh empty
@@ -119,7 +118,7 @@ fi
 # The agent is the pane's own command, `$SHELL -ic '<agent>; exec $SHELL'`. $SHELL,
 # not a bare zsh: Homebrew's zsh comes first on PATH, and a version different from
 # the login shell's makes compinit rebuild its dump in both (~200ms). -i loads
-# .zshrc so cc / co and the private env exist, and the
+# .zshrc so co and the private env exist, and the
 # trailing exec drops you at a working shell once the agent quits. Not send-keys
 # into a fresh shell: that waits for zsh to draw its first (starship) prompt and
 # made the agent ~700ms slower to accept input. Per-project workspaces live in
@@ -137,7 +136,7 @@ t() {
         local dir="$HOME/.local/share/chezmoi"
 {{- end }}
         local session="${dir##*/}"
-        tmux new-session -d -s "$session" -c "$dir" "$SHELL -ic '{{ if eq (dig "codingAgent" "claude" .) "codex" }}co{{ else }}cc{{ end }}; exec $SHELL'"
+        tmux new-session -d -s "$session" -c "$dir" "$SHELL -ic 'co; exec $SHELL'"
         tmux new-window -d -t "=$session" -c "$dir"
         tmux attach -t "=$session:1"
     fi

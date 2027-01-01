@@ -121,8 +121,7 @@ if ! command -v agy >/dev/null 2>&1; then
     curl -fsSL https://antigravity.google/cli/install.sh | bash
 fi
 
-# Install codex (OpenAI's Codex CLI; the `co` alias, tab 1 where
-# codingAgent=codex). The npm build, NOT the Homebrew cask: since 0.144.0 the
+# Install OpenAI's Codex CLI for the `co` alias. Use the npm build: since 0.144.0 the
 # CLI spawns a `codex-code-mode-host` sidecar for every command it runs, and the
 # cask ships only the main binary, so a brew-installed codex fails on startup
 # with "failed to spawn code-mode host ...: No such file or directory" and does

@@ -28,9 +28,8 @@ import { View, div, svg } from "gpui-kit";
 import { v_flex, h_flex, InputState, Input, ScrollHandle } from "gpui-base";
 import { spaces, panes, machines, run, exec, theme, props, closeOverlay, notify, nextCommand } from "herdr";
 
-// Tab 1's agent: a function or alias from my shell (dot_bash_aliases.tmpl).
+// Tab 1 launches Codex via co from my shell (dot_bash_aliases.tmpl).
 // Herdr runs argv in the interactive shell, which stays open after it exits.
-const AGENT = "{{ if eq (dig "codingAgent" "claude" .) "codex" }}co{{ else }}cc{{ end }}";
 const ROW = 32;
 
 // Where each machine keeps projects ("" is this computer): a folder, or every
@@ -105,7 +104,7 @@ function openSpace(d, sp, ps) {
 async function open(dir, machine) {
   const s = openSpace({ machine, path: dir, real: dir }, spaces(), panes());
   if (s) return run("space.select", { id: s.id });
-  const made = await exec("herdr-app", ["do", "space.new", JSON.stringify({ folder: dir, argv: [AGENT], ...(machine ? { machine } : {}) })]);
+  const made = await exec("herdr-app", ["do", "space.new", JSON.stringify({ folder: dir, argv: ["co"], ...(machine ? { machine } : {}) })]);
   const { space, error } = JSON.parse(made.stdout || "{}");
   if (!space) return notify({ title: `Can't open ${nameOf(dir)} on ${label(machine)}`, body: error ?? made.stderr, level: "error" });
   await exec("herdr-app", ["do", "tab.new", JSON.stringify({ space, folder: dir, focus: false })]);
