@@ -1,0 +1,3 @@
+interface:
+  display_name: "Tablets"
+  short_description: "Manage Adam’s and Noam’s Android tablets over wireless ADB"
